@@ -591,3 +591,44 @@ test('slow crops have nothing to pick until they have been in a year', () => {
   }
   assert.ok(picks('strawberry', { status: 'growing', plantedOn: '2026-04-10' }) > 0);
 });
+
+// ---------- The next job for plants with nothing coming soon ----------
+
+test('a wanted tomato added in January shows its first job, however far off', async () => {
+  const { weekPlan, nextJobFor, countdown } = await import('../js/engine/schedule.js');
+  const { defaultState } = await import('../js/store.js');
+  const state = defaultState();
+  state.myPlants.push({ uid: 'mp-want', plantId: 'tomato', customName: null, bedId: null, status: 'planned', plantedOn: null, qty: 1, notes: '' });
+  const day = new Date(2027, 0, 1);
+  const plan = weekPlan(day, state);
+  assert.equal(plan.thisWeek.filter((t) => t.plantUid === 'mp-want').length, 0);
+  assert.equal(plan.comingUp.filter((t) => t.plantUid === 'mp-want').length, 0);
+  assert.equal(plan.later.length, 1);
+  assert.equal(plan.later[0].title, 'Start tomato seeds indoors');
+  assert.equal(nextJobFor('mp-want', day, state).title, 'Start tomato seeds indoors');
+  assert.deepEqual(countdown(day, plan.later[0].start).text, 'in 7 weeks');
+});
+
+test('a plant with a job coming soon is not listed twice, and finished plants are left out', async () => {
+  const { weekPlan } = await import('../js/engine/schedule.js');
+  const { defaultState } = await import('../js/store.js');
+  const state = defaultState();
+  state.myPlants.push({ uid: 'a', plantId: 'tomato', status: 'planned', qty: 1, bedId: null });
+  state.myPlants.push({ uid: 'b', plantId: 'basil', status: 'done', qty: 1, bedId: null });
+  const plan = weekPlan(new Date(2027, 1, 10), state); // tomato seeds start Feb 21, inside the three weeks
+  assert.ok(plan.comingUp.some((t) => t.plantUid === 'a'));
+  assert.equal(plan.later.filter((t) => t.plantUid === 'a').length, 0);
+  assert.equal(plan.later.filter((t) => t.plantUid === 'b').length, 0);
+});
+
+test('countdown picks the plainest unit', async () => {
+  const { countdown } = await import('../js/engine/schedule.js');
+  const from = new Date(2027, 4, 1);
+  const to = (n) => new Date(2027, 4, 1 + n);
+  assert.equal(countdown(from, to(0)).text, 'ready now');
+  assert.equal(countdown(from, to(-3)).text, 'ready now');
+  assert.equal(countdown(from, to(1)).text, 'in 1 day');
+  assert.equal(countdown(from, to(13)).text, 'in 13 days');
+  assert.equal(countdown(from, to(14)).text, 'in 2 weeks');
+  assert.equal(countdown(from, to(90)).text, 'in 3 months');
+});

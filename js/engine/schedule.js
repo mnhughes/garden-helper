@@ -722,7 +722,47 @@ export function weekPlan(date, state, inject = {}) {
     .filter((t) => t.start > weekEnd && !hidden(t) && !listed.has(job(t)) && listed.add(job(t)))
     .sort(compareTasks);
 
-  return { thisWeek, comingUp, weekStart, weekEnd };
+  // Plants with nothing to do this week or in the next three: their next job, however far off it is.
+  // A tomato she wants to grow, added in January, still shows "Start tomato seeds indoors" with its date.
+  const busy = new Set([...thisWeek, ...comingUp].filter((t) => t.plantUid && !t.done).map((t) => t.plantUid));
+  const later = [];
+  const far = tasksBetween({ ...inject, start: addDays(weekEnd, 22), end: addDays(weekEnd, LOOK_AHEAD_DAYS), state, includeSeasonal: false });
+  for (const t of far.sort((x, y) => x.start - y.start)) {
+    if (!t.plantUid || t.done || hidden(t) || busy.has(t.plantUid) || t.start <= addDays(weekEnd, 21)) continue;
+    busy.add(t.plantUid);
+    later.push(t);
+  }
+
+  return { thisWeek, comingUp, later, weekStart, weekEnd };
+}
+
+/** How far ahead to look for a plant's next job: a little over a year, so every yearly job is found. */
+const LOOK_AHEAD_DAYS = 371;
+
+/**
+ * The next job for one of her plants: one that is open now, or else the first one still to come.
+ * nextJobFor('mp-1', new Date(), state) → a task, or null if the plant has nothing in the next year.
+ */
+export function nextJobFor(uid, date, state, inject = {}) {
+  const today = midnight(date);
+  const tasks = tasksBetween({ ...inject, start: addDays(today, -35), end: addDays(today, LOOK_AHEAD_DAYS), state, includeSeasonal: false })
+    .filter((t) => t.plantUid === uid && !t.done && t.end >= today)
+    .sort((x, y) => x.start - y.start);
+  return tasks[0] || null;
+}
+
+/**
+ * How long until a date, in the plainest unit.
+ * countdown(today, start) → { n: 7, unit: 'weeks', text: 'in 7 weeks' }; a date that has come gives
+ * { n: 0, unit: '', text: 'ready now' }.
+ */
+export function countdown(from, to) {
+  const days = Math.round((midnight(to) - midnight(from)) / 86400000);
+  if (days <= 0) return { n: 0, unit: '', text: 'ready now', days };
+  const make = (n, one, many) => ({ n, unit: n === 1 ? one : many, text: `in ${n} ${n === 1 ? one : many}`, days });
+  if (days < 14) return make(days, 'day', 'days');
+  if (days < 63) return make(Math.round(days / 7), 'week', 'weeks');
+  return make(Math.round(days / 30.4), 'month', 'months');
 }
 
 /**

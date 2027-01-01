@@ -6,7 +6,7 @@ import {
   toISO, parseISO, today, addDays, fmtDate, fmtRange,
 } from '../ui.js';
 import { resolvePlant } from '../data/plants.js';
-import { advanceStage, frostDates, weekPlan, tasksBetween } from '../engine/schedule.js';
+import { advanceStage, countdown, frostDates, weekPlan, tasksBetween } from '../engine/schedule.js';
 import { getForecast } from '../engine/weather.js';
 
 const DAY = 86400000;
@@ -436,13 +436,22 @@ export function render(root, ctx) {
     const shown = showAllComing ? coming : coming.slice(0, COMING_UP_LIMIT);
     mount(comingBox,
       h('h2', { id: 'week-coming-title' }, 'Coming up'),
-      h('ul', { class: 'card week-rows' }, shown.map(({ task, label }) => {
+      h('p', { class: 'muted week-coming__lead' }, 'The ring fills up as each job gets closer.'),
+      h('ul', { class: 'card week-rows' }, shown.map(({ task, label, count }) => {
         const bed = bedName(task, state);
-        return h('li', null, h('button', { class: 'week-row', type: 'button', onclick: () => openTask(task, { upcoming: true }) },
-          taskIcon(task, state, 40),
+        // The ring is a countdown: empty eight weeks out, full on the day.
+        const fill = Math.max(0.06, 1 - Math.min(count.days, 56) / 56).toFixed(2);
+        return h('li', null, h('button', {
+          class: 'week-row', type: 'button', onclick: () => openTask(task, { upcoming: true }),
+          'aria-label': `${task.title}, ${label}${bed ? `, in ${bed}` : ''}, ${count.text}`,
+        },
+          h('span', { class: 'week-ring', style: `--p:${fill}`, 'aria-hidden': 'true' }, h('span', null, taskIcon(task, state, 36))),
           h('span', { class: 'week-row__text' },
             h('span', { class: 'week-row__title' }, task.title),
-            h('span', { class: 'week-row__when' }, bed ? `${label}, in ${bed}` : label))));
+            h('span', { class: 'week-row__when' }, bed ? `${label}, in ${bed}` : label)),
+          h('span', { class: 'week-count', 'aria-hidden': 'true' },
+            h('b', null, count.n ? String(count.n) : 'Now'),
+            count.unit ? h('span', null, count.unit) : null)));
       })),
       coming.length > COMING_UP_LIMIT && h('button', {
         class: 'btn btn--quiet week-toggle', type: 'button', 'aria-expanded': String(showAllComing),
@@ -572,7 +581,7 @@ function sortTasks(plan, state, day) {
   const weekStartISO = toISO(plan.weekStart);
   const doneTasks = week.filter((t) => done[t.key] >= weekStartISO);
 
-  const coming = plan.comingUp
+  const coming = [...plan.comingUp, ...(plan.later || [])]
     .filter((t) => !done[t.key] && !isPestCheck(t))
     .map((task) => ({ task, at: toISO(task.start), label: `starts ${fmtDate(task.start)}` }));
 
@@ -585,6 +594,7 @@ function sortTasks(plan, state, day) {
     }
   }
   coming.sort((a, b) => a.at.localeCompare(b.at));
+  for (const item of coming) item.count = countdown(day, parseISO(item.at));
   return { open, done: doneTasks, coming };
 }
 
