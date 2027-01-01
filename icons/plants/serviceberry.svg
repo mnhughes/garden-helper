@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(2.3 2.3) scale(0.928)">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 60c1.5-8 0-14-4-22M40 60c-1.5-8 0-14 4-22M32 60V38" fill="none" stroke-width="6.5"/>
+    <path d="M24 60c1.5-8 0-14-4-22M40 60c-1.5-8 0-14 4-22M32 60V38" fill="none" stroke="#B98A5E" stroke-width="2.4"/>
+    <path d="M32 3.5A4.3 4.3 0 0 1 39.5 6A4.2 4.2 0 0 1 45.5 11A4.5 4.5 0 0 1 50 18A4.5 4.5 0 0 1 52.5 26A4.6 4.6 0 0 1 51.5 34.5A4.6 4.6 0 0 1 46 41A4.9 4.9 0 0 1 37.5 44A5.9 5.9 0 0 1 26.5 44A4.9 4.9 0 0 1 18 41A4.6 4.6 0 0 1 12.5 34.5A4.6 4.6 0 0 1 11.5 26A4.5 4.5 0 0 1 14 18A4.5 4.5 0 0 1 18.5 11A4.2 4.2 0 0 1 24.5 6A4.3 4.3 0 0 1 32 3.5z" fill="#FFFFFF"/>
+    <g fill="#6DBE7B" stroke-width="2">
+    <path d="M20 15Q18.6 6.9 9.5 8Q11.9 16.8 20 15z"/>
+    <path d="M45 14Q52.6 16.4 55 8Q46.4 6.2 45 14z"/>
+    <path d="M49 38Q51.3 45.4 59 42Q55.7 34.2 49 38z"/>
+    <path d="M15 38Q8.3 34.2 5 42Q12.7 45.4 15 38z"/>
+    </g>
+    <circle cx="22" cy="38" r="2.6" fill="#8E3B5A" stroke-width="1.8"/>
+    <circle cx="26.5" cy="40.5" r="2.6" fill="#C93F5A" stroke-width="1.8"/>
+    <circle cx="21.5" cy="42.5" r="2.6" fill="#8E3B5A" stroke-width="1.8"/>
+    <circle cx="45" cy="35.5" r="2.6" fill="#C93F5A" stroke-width="1.8"/>
+    <circle cx="41" cy="39" r="2.6" fill="#8E3B5A" stroke-width="1.8"/>
+    <circle cx="45.5" cy="40.5" r="2.6" fill="#C93F5A" stroke-width="1.8"/>
+    <circle cx="40" cy="12" r="2.6" fill="#8E3B5A" stroke-width="1.8"/>
+    <circle cx="44" cy="15.5" r="2.6" fill="#C93F5A" stroke-width="1.8"/>
+    <circle cx="17" cy="21" r="2.6" fill="#8E3B5A" stroke-width="1.8"/>
+    <circle cx="20.5" cy="17.5" r="2.6" fill="#C93F5A" stroke-width="1.8"/>
+  </g>
+  <path d="M32 7.1h.1M33.8 8.4h.1M33.1 10.5h.1M30.9 10.5h.1M30.2 8.4h.1M26.5 12.6h.1M28.3 13.9h.1M27.6 16h.1M25.4 16h.1M24.7 13.9h.1M35 14.6h.1M36.8 15.9h.1M36.1 18h.1M33.9 18h.1M33.2 15.9h.1M47 22.1h.1M48.8 23.4h.1M48.1 25.5h.1M45.9 25.5h.1M45.2 23.4h.1M16.5 27.6h.1M18.3 28.9h.1M17.6 31h.1M15.4 31h.1M14.7 28.9h.1M33 37.1h.1M34.8 38.4h.1M34.1 40.5h.1M31.9 40.5h.1M31.2 38.4h.1" fill="none" stroke="#DCE6DA" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M32 9h.1M26.5 14.5h.1M35 16.5h.1M47 24h.1M16.5 29.5h.1M33 39h.1" fill="none" stroke="#F2B632" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="26" cy="26" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="38" cy="26" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M30 31c1.5 1.5 2.5 1.5 4 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22" cy="30.5" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  <circle cx="42" cy="30.5" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  </g>
+</svg>

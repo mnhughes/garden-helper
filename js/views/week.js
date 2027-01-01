@@ -6,7 +6,7 @@ import {
   toISO, parseISO, today, addDays, fmtDate, fmtRange,
 } from '../ui.js';
 import { resolvePlant } from '../data/plants.js';
-import { frostDates, weekPlan, tasksBetween } from '../engine/schedule.js';
+import { advanceStage, frostDates, weekPlan, tasksBetween } from '../engine/schedule.js';
 import { getForecast } from '../engine/weather.js';
 
 const DAY = 86400000;
@@ -139,6 +139,8 @@ export function render(root, ctx) {
       h('div', { class: 'week-welcome__buttons' },
         h('a', { class: 'btn btn--primary', href: '#/plants/library' }, 'Add your plants'),
         h('a', { class: 'btn', href: '#/yard' }, 'Mark your garden beds')),
+      h('p', { class: 'small week-welcome__tip' },
+        'Everything you add is saved on this device as you go. There is no Save button to press. The “Saved” mark at the top shows it.'),
       !isHomeScreenApp() && h('p', { class: 'small week-welcome__tip' },
         'On an iPhone, put Garden Helper on your home screen before you add anything, because the home screen app keeps its own copy of your garden. ',
         h('a', { href: '#/settings' }, 'Settings shows how.')),
@@ -232,14 +234,33 @@ export function render(root, ctx) {
   }
 
   function setManyDone(tasks, done) {
+    const moved = [];
     store.update((s) => {
       for (const task of tasks) {
         if (done) s.tasks.done[task.key] = toISO(today());
         else delete s.tasks.done[task.key];
+        if (done) moved.push(moveOn(s, task));
       }
     });
-    toast(done ? 'Marked done' : 'Back on your list');
+    toast(done ? ['Marked done', ...new Set(moved.filter(Boolean))].join('. ') : 'Back on your list');
     refocus();
+  }
+
+  /** Ticking off a sowing or planting job moves that plant on a stage. Returns what to tell her, or null. */
+  function moveOn(s, task) {
+    const entry = task.plantUid && s.myPlants.find((p) => p.uid === task.plantUid);
+    const status = entry && advanceStage(entry, task, toISO(today()));
+    if (!status) return null;
+    const plant = resolvePlant(entry.plantId, s.customPlants);
+    return `${plant ? plant.name : 'This plant'} is now ${status === 'started' ? 'started indoors' : 'growing in the garden'}`;
+  }
+
+  /** Un-ticking a job leaves the plant's stage alone, so say so when the two no longer match. */
+  function undoneMessage(task) {
+    const entry = task.plantUid && store.getState().myPlants.find((p) => p.uid === task.plantUid);
+    if (entry && task.type === 'sow-indoors' && entry.status === 'started') return 'Not done. The plant is still marked as started indoors';
+    if (entry && ['sow', 'plant'].includes(task.type) && entry.status === 'growing') return 'Not done. The plant is still marked as growing';
+    return 'Back on your list';
   }
 
   /** The jobs inside a group, each with its own advice and its own check button. */
@@ -285,11 +306,13 @@ export function render(root, ctx) {
   }
 
   function setDone(task, done) {
+    let moved = null;
     store.update((s) => {
       if (done) s.tasks.done[task.key] = toISO(today());
       else delete s.tasks.done[task.key];
+      if (done) moved = moveOn(s, task);
     });
-    toast(done ? 'Marked done' : 'Back on your list');
+    toast(done ? ['Marked done', moved].filter(Boolean).join('. ') : undoneMessage(task));
     refocus();
   }
 
@@ -708,11 +731,13 @@ const SAME_IN_PLURAL = new Set([
   'zucchini', 'lettuce', 'spinach', 'kale', 'garlic', 'sweet-corn', 'broccoli', 'cabbage',
   'basil', 'parsley', 'cilantro', 'dill', 'mint', 'oregano', 'thyme', 'rosemary', 'sage',
   'bee-balm', 'garden-phlox', 'sedum', 'lavender', 'butterfly-weed', 'boxwood',
+  'okra', 'swiss-chard', 'cauliflower', 'rhubarb', 'alyssum', 'catmint',
 ]);
 
 /** "tomatoes", "basil", "black-eyed Susans": for links such as "About tomatoes". */
 function plural(plant) {
   if (plant.custom) return plant.name;
+  if (plant.plural) return plant.plural;
   const name = plant.id === 'black-eyed-susan' ? 'black-eyed Susan' : plant.name.toLowerCase();
   if ( SAME_IN_PLURAL.has(plant.id) || /s$/.test(name)) return name;
   if (/(tomato|potato|sh|ch|x)$/.test(name)) return `${name}es`;
@@ -727,7 +752,12 @@ function shoppingGuess(task, plant) {
     case 'sow': case 'sow-indoors': return name ? `${name} seeds` : 'Seeds';
     case 'plant':
       if (!name) return '';
-      return plant.category === 'bulb' ? `${name} bulbs` : `${name} plants`;
+      if (plant.custom) return name;
+      if (plant.category === 'bulb') return `${name} bulbs`;
+      // Trees, shrubs and vines are bought one at a time: "Apple tree", "Lilac", not "Apple tree plants".
+      if (['tree', 'shrub'].includes(plant.category) || / tree$/i.test(name)) return name;
+      return ({ garlic: 'Garlic cloves', potato: 'Seed potatoes', onion: 'Onion sets', dahlia: 'Dahlia tubers', gladiolus: 'Gladiolus corms',
+        asparagus: 'Asparagus crowns', rhubarb: 'Rhubarb crowns', 'sweet-potato': 'Sweet potato slips', grape: 'Grape vine' })[plant.id] || `${name} plants`;
     case 'feed': return name ? `Plant food for ${plural(plant)}` : 'Plant food';
     case 'support': return 'Garden stakes';
     case 'protect': return 'Frost cloth';

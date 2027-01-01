@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   frostDates, tasksBetween, weekPlan, generalTasksBetween, plantingCalendar, isoDate, addDays, GENERAL_PLANTS,
+  advanceStage,
 } from '../js/engine/schedule.js';
+import { PARTS, QUICK_TIMES, partsWindow, quickWindow, readTiming, toTiming } from '../js/views/plants/planting.js';
+import { getPlant, resolvePlant } from '../js/data/plants.js';
 import { SEASONAL } from '../js/data/seasonal.js';
 import { CATEGORIES, PLANT_INDEX } from '../js/data/plant-index.js';
 
@@ -414,4 +417,177 @@ test('the real seasonal list is well formed', () => {
   }
   const ids = new Set(PLANT_INDEX.map((p) => p.id));
   assert.ok(GENERAL_PLANTS.every((id) => ids.has(id)));
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Her own plants and reminders
+
+const FIG = {
+  id: 'custom-fig', name: 'Fig', category: 'fruit', lifecycle: 'perennial', sun: ['full'], water: 'medium',
+  timing: { transplant: [2, 4], startIndoors: [-6, -4] },
+  care: [
+    { id: 'r-feed', title: 'Feed the fig', detail: '', type: 'feed', when: { months: [6], every: 'once' } },
+    { id: 'r-water', title: 'Water the fig', detail: '', type: 'water', when: { months: [7, 8], every: 'week' } },
+  ],
+};
+const withCustom = (plant, ...entries) => ({ ...stateWith(...entries), customPlants: [{ ...plant, custom: true }] });
+const real = (state, range = year(2026)) => tasksBetween({ ...range, state, includeSeasonal: false });
+const titled = (list, title) => list.filter((t) => t.title === title);
+
+test('a custom plant with planting dates and care gets tasks like a library plant', () => {
+  const list = tasks(withCustom(FIG, entry(FIG.id)));
+  assert.deepEqual(window(titled(list, 'Plant Fig outside')[0]), ['2026-05-02', '2026-05-16']);
+  assert.deepEqual(window(titled(list, 'Start Fig seeds indoors')[0]), ['2026-03-07', '2026-03-21']);
+  assert.equal(jobs(list, 'r-feed').length, 1);
+  assert.ok(jobs(list, 'r-water').length >= 8);
+  const growing = tasks(withCustom(FIG, entry(FIG.id, { status: 'growing', plantedOn: '2025-05-10', addedOn: '2025-05-10' })));
+  assert.ok(!growing.some((t) => t.type === 'plant') && jobs(growing, 'r-feed').length === 1);
+});
+
+test('a custom plant with care but no planting dates gets its care at any stage but finished', () => {
+  const { timing, lifecycle, ...plain } = FIG;
+  for (const status of ['planned', 'started', 'growing']) {
+    assert.equal(jobs(tasks(withCustom({ ...plain, category: 'vegetable' }, entry(FIG.id, { status }))), 'r-feed').length, 1, status);
+  }
+  assert.equal(tasks(withCustom(plain, entry(FIG.id, { status: 'done' }))).length, 0);
+});
+
+test('a custom plant with no details makes no tasks', () => {
+  assert.deepEqual(tasks(withCustom({ id: 'custom-x', name: 'Mystery', category: 'tree' }, entry('custom-x'))), []);
+});
+
+test('her own reminders on one plant come up at any stage, with keys of their own', () => {
+  const extraCare = [{ id: 'water', title: 'Buy cages', detail: '', type: 'plan', when: { months: [3], every: 'once' } }];
+  const a = entry('tomato', { extraCare });
+  const b = entry('tomato', { extraCare, status: 'growing', plantedOn: '2026-05-02' });
+  const list = titled(tasks(stateWith(a, b, entry('tomato'))), 'Buy cages');
+  assert.deepEqual(list.map((t) => t.key).sort(), [`${a.uid}:own-water:2026-03-01`, `${b.uid}:own-water:2026-03-01`].sort());
+  assert.deepEqual(tasks(stateWith({ ...a, status: 'done' })), []);
+});
+
+test('a reminder written mid-month still comes up that month, and on time the next year', () => {
+  const extraCare = [{ id: 'r', title: 'Feed', type: 'feed', addedOn: '2026-04-15', when: { months: [4], every: 'once' } }];
+  const list = (y) => jobs(tasks(stateWith(entry('tomato', { extraCare })), year(y)), 'own-r').map(window);
+  assert.deepEqual(list(2026), [['2026-04-15', '2026-04-21']]);
+  assert.deepEqual(list(2027), [['2027-04-04', '2027-04-10']]);
+});
+
+test('the planting calendar includes her own plants when it can look them up', () => {
+  const find = (id) => resolvePlant(id, [FIG]);
+  assert.equal(plantingCalendar(2026, [FIG.id], {}).length, 0);
+  const [row] = plantingCalendar(2026, [FIG.id], {}, { lookup: find });
+  assert.deepEqual(window(row.transplant), ['2026-05-02', '2026-05-16']);
+});
+
+test('planting dates she picks are stored as weeks from the frost dates and read back the same', () => {
+  for (const settings of [{}, { lastFrost: '05-01', firstFrost: '10-01' }]) {
+    for (let from = 0; from < PARTS.length; from += 1) {
+      for (const to of [from, Math.min(35, from + 2)]) {
+        for (const how of ['plants', 'indoors', 'outside']) {
+          const win = partsWindow(from, to, 2027);
+          const back = readTiming({ id: 'x', timing: toTiming(win, how, settings) }, 2027, settings);
+          assert.deepEqual([back.from, back.to, back.how, isoDate(back.win.start), isoDate(back.win.end)], [from, to, how, isoDate(win.start), isoDate(win.end)], PARTS[from]);
+        }
+      }
+    }
+  }
+  assert.deepEqual(toTiming(quickWindow(QUICK_TIMES[0], 2027, {}), 'indoors', {}), { transplant: [2, 4], startIndoors: [-6, -4] });
+  const fall = toTiming(quickWindow(QUICK_TIMES[2], 2027, {}), 'plants', {});
+  assert.deepEqual(fall, { fallPlant: [-3, 2] });
+  assert.equal(readTiming({ id: 'x', timing: fall }, 2027, {}).quick, 'fall');
+  assert.equal(readTiming({ id: 'x' }, 2027, {}), null);
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Words
+
+test('task titles use the plural given in the plant data', () => {
+  const titles = (id) => real(stateWith(entry(id))).map((t) => t.title);
+  const has = (id, title) => assert.ok(titles(id).includes(title), `${title}: ${titles(id).filter((t) => /^(Plant|Start|Sow)/.test(t))}`);
+  has('sweet-potato', 'Plant sweet potato slips outside');
+  has('asparagus', 'Plant asparagus crowns outside');
+  has('rhubarb', 'Plant rhubarb crowns outside');
+  has('grape', 'Plant grape vines outside');
+  has('gladiolus', 'Plant gladiolus corms outside');
+  has('apple', 'Plant your apple tree');
+  has('redbud', 'Plant your eastern redbud');
+  has('japanese-maple', 'Plant your Japanese maple');
+  has('lilac', 'Plant your lilac');
+  has('swiss-chard', 'Sow Swiss chard seeds outside');
+  has('brussels-sprouts', 'Start Brussels sprout seeds indoors');
+  has('brussels-sprouts', 'Plant Brussels sprouts outside');
+  for (const { id } of PLANT_INDEX) assert.ok(getPlant(id) && !titles(id).some((t) => /undefined|  |!/.test(t)), id);
+});
+
+test('planting advice suits summer planting, fall trees and big trees', () => {
+  const detail = (id, jobId) => jobs(real(stateWith(entry(id))), jobId)[0].detail;
+  for (const jobId of ['start-indoors', 'transplant']) assert.doesNotMatch(detail('brussels-sprouts', jobId), /frost|freeze|cold/i);
+  assert.match(detail('apple', 'fall-plant'), /^Cool fall weather/);
+  assert.match(detail('pear', 'fall-plant'), /^Cool fall weather/);
+  assert.match(detail('cauliflower', 'fall-sow'), /in pots/);
+  assert.match(detail('oak', 'transplant') , /40 feet from buildings and other trees/);
+  assert.doesNotMatch(detail('arborvitae', 'transplant'), /buildings/);
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Stages and age
+
+test('seeds started indoors: no more sowing, but planting out and hardening off still come up', () => {
+  const plant = { ...FIXTURES.tomato, timing: { ...FIXTURES.tomato.timing, directSow: [1, 2] }, care: [...FIXTURES.tomato.care, { id: 'harden', title: 'Harden off the seedlings', type: 'protect', when: { rel: 'lastFrost', weeks: [0, 1] } }] };
+  const list = tasks(stateWith(entry('tomato', { status: 'started', startedOn: '2026-03-01' })), { start: D('2026-01-01'), end: D('2027-12-31') }, { lookup: () => plant });
+  const years = (jobId) => jobs(list, jobId).map((t) => t.start.getFullYear());
+  assert.deepEqual(years('start-indoors'), [2027]);
+  assert.deepEqual(years('direct-sow'), [2027]);
+  assert.deepEqual(years('transplant'), [2026, 2027]);
+  assert.equal(years('harden')[0], 2026);
+  assert.ok(jobs(list, 'water')[0].start >= D('2026-04-11'), 'care waits for planting time');
+  assert.equal(jobs(list, 'check-pests').length, 0);
+});
+
+test('seeds started in December are for next spring', () => {
+  const list = tasks(stateWith(entry('tomato', { status: 'started', startedOn: '2026-12-10' })), { start: D('2026-12-01'), end: D('2027-12-31') });
+  assert.equal(jobs(list, 'start-indoors').length, 0);
+  assert.equal(jobs(list, 'transplant').length, 1);
+});
+
+test('ticking off sowing and planting moves a plant on, and the ticked job stays in view', () => {
+  const state = stateWith(entry('tomato'));
+  const [mine] = state.myPlants;
+  const tick = (jobId, day) => {
+    const task = jobs(tasks(state), jobId)[0];
+    state.tasks.done[task.key] = day;
+    return advanceStage(mine, task, day);
+  };
+  assert.equal(tick('start-indoors', '2026-02-25'), 'started');
+  assert.equal(mine.startedOn, '2026-02-25');
+  assert.equal(jobs(tasks(state), 'start-indoors')[0].done, true);
+  assert.equal(tick('transplant', '2026-04-30'), 'growing');
+  assert.equal(mine.plantedOn, '2026-04-30');
+  assert.equal(jobs(tasks(state), 'transplant')[0].done, true);
+  assert.equal(advanceStage(mine, { type: 'plant' }, '2026-05-30'), null);
+  assert.equal(advanceStage(entry('tomato'), { type: 'water' }, '2026-05-30'), null);
+});
+
+test('established plants skip the jobs for young ones, by her word or by planting date', () => {
+  const count = (id, extra, title, y = 2026) => real(stateWith(entry(id, { status: 'growing', addedOn: '2026-01-01', ...extra })), year(y)).filter((t) => title.test(t.title)).length;
+  const water = /^Water young/;
+  assert.ok(count('apple', { plantedOn: '2026-04-10' }, water) > 0);
+  assert.equal(count('apple', { established: true }, water), 0);
+  assert.equal(count('apple', { plantedOn: '2023-04-10' }, water), 0);
+  assert.ok(count('redbud', { plantedOn: '2026-04-10' }, water, 2027) > 0);
+  assert.equal(count('redbud', { plantedOn: '2026-04-10' }, water, 2029), 0);
+  assert.equal(count('coneflower', { established: true }, /^Water new/), 0);
+  assert.ok(count('arborvitae', { established: true }, /new bagworms/) > 0, 'a job that only mentions something new stays');
+  assert.ok(count('japanese-maple', { established: true }, /young or potted/) > 0);
+});
+
+test('slow crops have nothing to pick until they have been in a year', () => {
+  const picks = (id, extra, y = 2026) => real(stateWith(entry(id, { addedOn: '2026-01-01', ...extra })), year(y)).filter((t) => t.type === 'harvest').length;
+  for (const id of ['asparagus', 'rhubarb', 'grape', 'apple']) {
+    assert.equal(picks(id, {}), 0, id);
+    assert.equal(picks(id, { status: 'growing', plantedOn: '2026-04-10' }), 0, id);
+    assert.ok(picks(id, { status: 'growing', plantedOn: '2026-04-10' }, 2028) > 0, id);
+    assert.ok(picks(id, { status: 'growing', established: true }) > 0, id);
+  }
+  assert.ok(picks('strawberry', { status: 'growing', plantedOn: '2026-04-10' }) > 0);
 });

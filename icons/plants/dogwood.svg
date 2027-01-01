@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(1.7 1.6) scale(0.946)">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 40c0 9-.5 15-3.5 21.5h15c-3-6.5-3.5-12.5-3.5-21.5z" fill="#B98A5E"/>
+    <path d="M5.5 38A4.2 4.2 0 0 1 11 32.5A5 5 0 0 1 20 30A6.5 6.5 0 0 1 32 29A6.5 6.5 0 0 1 44 30A5 5 0 0 1 53 32.5A4.2 4.2 0 0 1 58.5 38A5 5 0 0 1 51 43.5A5 5 0 0 1 42 45.5A5.4 5.4 0 0 1 32 46A5.4 5.4 0 0 1 22 45.5A5 5 0 0 1 13 43.5A5 5 0 0 1 5.5 38z" fill="#3E9B5F"/>
+    <path d="M9 26.5A4.4 4.4 0 0 1 14 20A5.1 5.1 0 0 1 23 17A4.9 4.9 0 0 1 32 16A4.9 4.9 0 0 1 41 17A5.1 5.1 0 0 1 50 20A4.4 4.4 0 0 1 55 26.5A4.8 4.8 0 0 1 49 33A4.6 4.6 0 0 1 41 36A4.9 4.9 0 0 1 32 37A4.9 4.9 0 0 1 23 36A4.6 4.6 0 0 1 15 33A4.8 4.8 0 0 1 9 26.5z" fill="#6DBE7B"/>
+    <path d="M19 12.5A4 4 0 0 1 24 7A4.5 4.5 0 0 1 32 4.5A4.5 4.5 0 0 1 40 7A4 4 0 0 1 45 12.5A3.8 3.8 0 0 1 40 17.5A4.4 4.4 0 0 1 32 19A4.4 4.4 0 0 1 24 17.5A3.8 3.8 0 0 1 19 12.5z" fill="#8CCB8F"/>
+    <path d="M34 9.1C36.5 5.8 40.6 7.3 39.5 11C40.6 14.8 36.5 16.3 34 13L34 13C37.3 15.5 35.8 19.6 32 18.5C28.3 19.6 26.8 15.5 30.1 13L30.1 13C27.5 16.3 23.4 14.8 24.5 11C23.4 7.3 27.5 5.8 30.1 9.1L30.1 9.1C26.8 6.5 28.3 2.4 32 3.5C35.8 2.4 37.3 6.5 34 9.1z" fill="#FFFFFF" stroke-width="2"/>
+    <path d="M38.2 11h.1M32 17.2h.1M25.9 11h.1M32 4.9h.1" fill="none" stroke="#E58FA8" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M32 11h.1" fill="none" stroke="#B7C93F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M16 22.3C19.5 20.1 22.9 22.9 20.5 26.1C20.3 30 15.9 30 14.7 26L14.7 26C16.9 29.5 14.1 32.9 10.9 30.5C7 30.3 7 25.9 11 24.7L11 24.7C7.5 26.9 4.1 24.1 6.5 20.9C6.7 17 11.1 17 12.3 21L12.3 21C10.1 17.5 12.9 14.1 16.1 16.5C20 16.7 20 21.1 16 22.3z" fill="#FFFFFF" stroke-width="2"/>
+    <path d="M19.3 25.6h.1M11.4 29.3h.1M7.7 21.4h.1M15.6 17.7h.1" fill="none" stroke="#E58FA8" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M13.5 23.5h.1" fill="none" stroke="#B7C93F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M51.7 21C52.9 17 57.3 17 57.5 20.9C59.9 24.1 56.5 26.9 53 24.7L53 24.7C57 25.9 57 30.3 53.1 30.5C49.9 32.9 47.1 29.5 49.3 26L49.3 26C48.1 30 43.7 30 43.5 26.1C41.1 22.9 44.5 20.1 48 22.3L48 22.3C44 21.1 44 16.7 47.9 16.5C51.1 14.1 53.9 17.5 51.7 21z" fill="#FFFFFF" stroke-width="2"/>
+    <path d="M56.3 21.4h.1M52.6 29.3h.1M44.7 25.6h.1M48.4 17.7h.1" fill="none" stroke="#E58FA8" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M50.5 23.5h.1" fill="none" stroke="#B7C93F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M20.5 38.1C23 34.8 27.1 36.3 26 40C27.1 43.8 23 45.3 20.5 42L20.5 42C23.8 44.5 22.3 48.6 18.5 47.5C14.8 48.6 13.3 44.5 16.6 42L16.6 42C14 45.3 9.9 43.8 11 40C9.9 36.3 14 34.8 16.6 38.1L16.6 38.1C13.3 35.5 14.8 31.4 18.5 32.5C22.3 31.4 23.8 35.5 20.5 38.1z" fill="#FFFFFF" stroke-width="2"/>
+    <path d="M24.7 40h.1M18.5 46.2h.1M12.4 40h.1M18.5 33.9h.1" fill="none" stroke="#E58FA8" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M18.5 40h.1" fill="none" stroke="#B7C93F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M47.5 38.1C50 34.8 54.1 36.3 53 40C54.1 43.8 50 45.3 47.5 42L47.5 42C50.8 44.5 49.3 48.6 45.5 47.5C41.8 48.6 40.3 44.5 43.6 42L43.6 42C41 45.3 36.9 43.8 38 40C36.9 36.3 41 34.8 43.6 38.1L43.6 38.1C40.3 35.5 41.8 31.4 45.5 32.5C49.3 31.4 50.8 35.5 47.5 38.1z" fill="#FFFFFF" stroke-width="2"/>
+    <path d="M51.7 40h.1M45.5 46.2h.1M39.4 40h.1M45.5 33.9h.1" fill="none" stroke="#E58FA8" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M45.5 40h.1" fill="none" stroke="#B7C93F" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="26" cy="26.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="38" cy="26.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M30 31.5c1.5 1.5 2.5 1.5 4 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22" cy="31" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  <circle cx="42" cy="31" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  </g>
+</svg>

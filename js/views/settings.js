@@ -3,6 +3,7 @@ import { h, mount, toast, confirmSheet, toISO, today, addDays, fmtDate } from '.
 import { LOCATION } from '../location.js';
 import { tasksBetween } from '../engine/schedule.js';
 import { tasksToICS } from '../engine/ics.js';
+import { saveBackupFile, daysSinceBackup } from '../backup.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const TEXT_SIZES = [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']];
@@ -160,9 +161,10 @@ export function render(root, { store }) {
     const problem = h('div', { role: 'alert' });
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', tabindex: '-1', 'aria-hidden': 'true', onchange: restore });
 
-    function saveBackup() {
-      download(`garden-helper-backup-${toISO(today())}.json`, store.exportBackup(), 'application/json');
-      toast('Backup file saved');
+    async function saveBackup() {
+      const how = await saveBackupFile();
+      if (how === 'shared') toast('Backup made. Keep it somewhere safe, such as Files or your email');
+      else if (how === 'downloaded') toast('Backup file saved');
     }
 
     async function restore() {
@@ -207,13 +209,31 @@ export function render(root, { store }) {
       mount(problem, h('div', { class: 'notice notice--frost settings-problem' }, h('div', null, h('h3', null, title), h('p', null, message))));
     }
 
-    return section('Back up your garden',
-      h('p', null, 'Everything is saved only on this phone, so keep a backup file in case the phone is lost or replaced.'),
+    const last = h('p', { class: 'settings-note' });
+    syncs.push((s) => {
+      const days = daysSinceBackup(s);
+      last.textContent = days === null ? 'You have not made a backup file yet.'
+        : days === 0 ? 'Last backup file made today.'
+        : days === 1 ? 'Last backup file made yesterday.'
+        : `Last backup file made ${days} days ago.`;
+    });
+
+    return section('Back up or move your garden',
+      h('p', null, 'Every change you make is saved on this device straight away, with no Save button to press. It is kept only here, so make a backup file about once a month in case the phone is lost or replaced, or something goes wrong. Tap “Saved” at the top of the screen any time to see when your garden was last saved and backed up.'),
+      last,
       h('div', { class: 'settings-buttons' },
-        h('button', { class: 'btn', type: 'button', onclick: saveBackup }, 'Save a backup file'),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: saveBackup }, 'Make a backup file'),
         h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, 'Restore from a backup file')),
       file,
       problem,
+      h('h3', null, 'Where to keep the backup'),
+      h('p', null, 'On an iPhone, choose Save to Files and pick iCloud Drive, or choose Mail and send it to yourself. Either way the copy is safe even if this phone is not.'),
+      h('h3', null, 'Use your garden on a computer or a new phone'),
+      h('ol', { class: 'settings-steps' },
+        h('li', null, 'Make a backup file here and email it to yourself, or save it to iCloud Drive.'),
+        h('li', null, 'On the computer or new phone, open Garden Helper and go to Settings.'),
+        h('li', null, 'Choose Restore from a backup file and pick the file. Your plants, beds, journal and settings all appear.')),
+      h('p', { class: 'settings-note' }, 'Each device keeps its own copy. Changes made on the computer stay on the computer until you make a backup there and restore it on the phone. Restoring replaces what is on that device, so make the backup on the device with your newest changes.'),
     );
   }
 

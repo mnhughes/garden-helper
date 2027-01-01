@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import {
   YARD, guessSun, scorePlantForBed, suggestPlantsForBed, suggestBedsForPlant,
 } from '../js/engine/recommend.js';
-import { MIN_SIZE, findSpot, guessArea, hitsBuilding, moveRect, resizeRect } from '../js/views/yard/geometry.js';
+import { PLANTS } from '../js/data/plants.js';
+import {
+  MIN_SIZE, REMOVABLE, findSpot, gripCorner, guessArea, hiddenThings, hitsBuilding, isPortrait, mapToScreen, moveOnScreen, moveRect,
+  resizeOnScreen, resizeRect, resizeToCorner, roundRect, screenDeltaToMap, screenSize, screenToMap,
+} from '../js/views/yard/geometry.js';
+import { isPlanned, soilTips } from '../js/views/yard/words.js';
 
 const plant = (id, category, sun, drainage, extra = {}) => ({
   id, name: id.charAt(0).toUpperCase() + id.slice(1), category, sun, drainage, water: 'medium', spacingIn: 18,
@@ -226,4 +231,224 @@ test('a new bed lands on free ground in view, and its area is guessed', () => {
   assert.equal(guessArea({ x: 300, y: 204, w: 20, h: 20 }), 'back');
   assert.equal(guessArea({ x: 300, y: 50, w: 20, h: 20 }), 'side');
   assert.equal(guessArea({ x: 400, y: 140, w: 20, h: 20 }), 'back');
+});
+
+// ---------- Trees ----------
+
+const bigBed = bed({ x: 54, y: 90, w: 60, h: 90 });
+const openGround = bed({ x: 66, y: 120, w: 10, h: 10 });
+const redMaple = plant('red-maple', 'tree', ['full', 'part'], 'average', { name: 'Red maple', spacingIn: 360, heightIn: [480, 720], container: false });
+const appleTree = plant('apple', 'fruit', ['full'], 'well', { name: 'Apple tree', plural: 'apple trees', spacingIn: 180, heightIn: [120, 180], container: false });
+
+test('trees are never for pots or raised beds', () => {
+  for (const kind of ['container', 'raised']) {
+    for (const t of [redMaple, appleTree, { ...appleTree, container: true }]) {
+      const r = scorePlantForBed(t, { ...openGround, kind }, {});
+      assert.ok(r.score <= 30, `${t.id} in ${kind}: ${r.score}`);
+      assert.match(r.warnings[0], /(Red maples|Apple trees) (need|get)/);
+    }
+  }
+});
+
+test('a small bed can mark the spot for a tree, if it is clear of the buildings', () => {
+  assert.ok(score(redMaple, openGround) >= 70, 'front lawn, well away from the house');
+  const byWall = scorePlantForBed(redMaple, { ...openGround, x: 250, y: 205 }, {});
+  assert.ok(byWall.score < 50);
+  assert.equal(byWall.warnings[0], 'This spot is only about 12 feet from the house, which is too close.');
+  const byGarage = scorePlantForBed(redMaple, { ...openGround, x: 448, y: 180 }, {});
+  assert.match(byGarage.warnings[0], /feet from the garage, which is too close/);
+  assert.ok(score(appleTree, { ...openGround, x: 250, y: 205 }) >= 70, 'a smaller tree fits nearer');
+  assert.ok(Number.isInteger(score(redMaple, { id: 'b', sun: 'full' })), 'no position');
+});
+
+test('trees say how tall they get and how far away to plant them', () => {
+  assert.ok(scorePlantForBed(redMaple, openGround, {}).warnings.includes('A red maple grows 40 to 60 feet tall. Plant it at least 20 feet from the house, garage and wires.'));
+  assert.ok(scorePlantForBed(appleTree, openGround, {}).warnings.includes('An apple tree grows 10 to 15 feet tall. Plant it at least 8 feet from the house, garage and wires.'));
+});
+
+test('every library tree has a fair spot in this yard, and beds for it come best first', () => {
+  const beds = [openGround, bed({ id: 'pots', kind: 'container' }), bed({ id: 'wall', x: 250, y: 200, w: 20, h: 8 })]
+    .map((b, i) => ({ ...b, id: ['lawn', 'pots', 'wall'][i] }));
+  const trees = PLANTS.filter((p) => p.sun && (p.category === 'tree' || ['apple', 'peach', 'cherry', 'pear'].includes(p.id)));
+  for (const t of trees) {
+    const list = suggestBedsForPlant(t, state({ beds }));
+    assert.equal(list.at(-1).bed.id, 'pots', t.id);
+    assert.equal(list[0].bed.id, 'lawn', t.id);
+    if (t.sun.includes('full')) assert.ok(list[0].score >= 50, `${t.id}: ${list[0].score}`);
+  }
+});
+
+test('trees do not crowd ordinary beds', () => {
+  const trees = Array.from({ length: 10 }, (_, i) => ({ ...redMaple, id: `tree-${i}`, spacingIn: 120 }));
+  const plants = [...trees, appleTree, ...all];
+  const isOne = (m) => m.plant.category === 'tree' || m.plant.id === 'apple';
+  assert.equal(suggestPlantsForBed(bed(), state(), { plants }).filter(isOne).length, 0);
+  assert.equal(suggestPlantsForBed(openGround, state(), { plants, category: 'tree' }).length, 10, 'but she can ask for them');
+  const roomy = suggestPlantsForBed(bigBed, state(), { plants }).filter(isOne);
+  assert.ok(roomy.length > 0 && roomy.length <= 2);
+  assert.ok(suggestPlantsForBed(bigBed, state(), { plants, category: ['shrub', 'tree'] }).length >= 8, 'asked for, so all shown');
+});
+
+test('a mixed bed still draws on many categories', () => {
+  const cats = ['vegetable', 'herb', 'fruit', 'annual', 'perennial', 'bulb', 'shrub', 'tree'];
+  const plants = cats.flatMap((c) => Array.from({ length: 8 }, (_, i) => plant(`${c}-${i}`, c, ['full'], 'average', { spacingIn: c === 'tree' ? 180 : 18 })));
+  const list = suggestPlantsForBed(bigBed, state(), { plants });
+  assert.equal(list.length, 12);
+  const counts = {};
+  for (const m of list) counts[m.plant.category] = (counts[m.plant.category] || 0) + 1;
+  assert.ok(Math.max(...Object.values(counts)) <= 4);
+  assert.ok(Object.keys(counts).length >= 3);
+});
+
+test('plants whose details have not arrived are not suggested', () => {
+  const bare = [{ id: 'oak', name: 'Oak', category: 'tree' }, { id: 'okra', name: 'Okra', category: 'vegetable' }];
+  assert.deepEqual(suggestPlantsForBed(bigBed, state(), { plants: bare }), []);
+  for (const p of bare) assert.ok(Number.isInteger(score(p, bigBed)));
+});
+
+test('sentences use the library’s plural when there is one', () => {
+  const said = (p) => scorePlantForBed(p, bed(), {}).reasons.join(' ');
+  assert.match(said(plant('swiss-chard', 'vegetable', ['full'], 'average', { name: 'Swiss chard', plural: 'Swiss chard' })), /full sun Swiss chard needs/);
+  assert.match(said(plant('coleus', 'annual', ['full'], 'average', { plural: 'coleus' })), /full sun coleus needs/);
+  assert.match(said(appleTree), /full sun apple trees need/);
+  assert.match(said(plant('brussels-sprouts', 'vegetable', ['full'], 'average', { name: 'Brussels sprouts', plural: 'Brussels sprouts' })), /full sun Brussels sprouts need\./);
+});
+
+// ---------- Her own plants ----------
+
+test('custom plants use the extra details when she gives them', () => {
+  const basic = { id: 'custom-1', name: 'Aunt May’s vine', category: 'perennial', sun: ['full'], water: 'medium', notes: '' };
+  const wet = bed({ drainage: 'wet' });
+  assert.ok(score({ ...basic, drainage: 'well' }, wet) < score(basic, wet));
+  assert.ok(score({ ...basic, drainage: 'wet-ok' }, wet) > score(basic, wet));
+  const pot = bed({ kind: 'container', soil: 'raised-mix' });
+  assert.ok(score({ ...basic, container: true }, pot) > score(basic, pot));
+  assert.ok(score({ ...basic, container: false }, pot) < 50);
+  assert.ok(score({ ...basic, heightIn: [120, 180] }, pot) < 50);
+  const crowded = scorePlantForBed({ ...basic, spacingIn: 120 }, bed({ w: 6, h: 6 }), {});
+  assert.ok(crowded.warnings.includes('This plant needs more room than this bed has.'));
+  const tree = { ...basic, category: 'tree', spacingIn: 240, heightIn: [360, 480], frost: 'hardy', lifecycle: 'perennial', soil: { likes: 'Anything' } };
+  assert.ok(scorePlantForBed(tree, bigBed, {}).warnings.includes('This plant grows 30 to 40 feet tall. Plant it at least 10 feet from the house, garage and wires.'));
+  const beds = [bed({ id: 'wall', y: 200, w: 8, h: 6 }), { ...openGround, id: 'lawn' }];
+  assert.deepEqual(suggestBedsForPlant(tree, state({ beds })).map((m) => m.bed.id), ['lawn', 'wall']);
+});
+
+// ---------- Turning the map ----------
+
+test('turned map: street at the bottom, south on the right, and back again', () => {
+  assert.ok(isPortrait(358) && !isPortrait(648));
+  assert.deepEqual(screenSize(true), { w: 270, h: 560 });
+  const { street, garage, house } = YARD;
+  assert.equal(mapToScreen(street, true).y + mapToScreen(street, true).h, 560, 'street at the bottom');
+  assert.ok(mapToScreen(garage, true).y < mapToScreen(house, true).y, 'garage above the house');
+  const onScreen = mapToScreen(house, true);
+  assert.ok(mapToScreen({ x: 250, y: 205, w: 40, h: 20 }, true).x >= onScreen.x + onScreen.w, 'south strip to the right');
+  assert.ok(mapToScreen({ x: 250, y: 50, w: 40, h: 20 }, true).x < onScreen.x, 'north side to the left');
+  for (const portrait of [true, false]) {
+    for (const r of [{ x: 200, y: 205, w: 40, h: 20 }, { x: 33, y: 7, w: 0, h: 0 }]) {
+      assert.deepEqual(screenToMap(mapToScreen(r, portrait), portrait), r);
+    }
+  }
+  assert.deepEqual(screenDeltaToMap(0, -4, true), { dx: 4, dy: 0 }, 'up is east');
+  assert.deepEqual(screenDeltaToMap(4, 0, true), { dx: 0, dy: 4 }, 'right is south');
+});
+
+test('moving and resizing follow the screen in both orientations', () => {
+  const r = { x: 60, y: 100, w: 20, h: 30 };
+  for (const portrait of [true, false]) {
+    const before = mapToScreen(r, portrait);
+    const moved = mapToScreen(moveOnScreen(r, 4, -8, portrait), portrait);
+    assert.deepEqual(moved, { ...before, x: before.x + 4, y: before.y - 8 });
+    const sized = resizeOnScreen(r, 4, 8, portrait);
+    assert.deepEqual(mapToScreen(sized, portrait), { ...before, w: before.w + 4, h: before.h + 8 }, 'top left stays put');
+    assert.deepEqual(resizeToCorner(r, gripCorner(sized, portrait), portrait), sized);
+  }
+  // Turned, a bed behind the house grows down and stops at the wall.
+  const back = resizeOnScreen({ x: 400, y: 145, w: 10, h: 10 }, 0, 100, true);
+  assert.equal(back.x, YARD.house.x + YARD.house.w);
+  assert.equal(back.x + back.w, 410);
+  assert.ok(resizeOnScreen(r, 0, 500, true).x >= YARD.street.w, 'not into the road');
+  assert.deepEqual(roundRect({ x: 386, y: 10.4, w: 20.6, h: 9.9 }), { x: 386, y: 10, w: 21, h: 10 });
+});
+
+test('beds can go anywhere on open ground, including the patio', () => {
+  const spots = [[60, 100], [20, 20], [250, 50], [250, 205], [400, 140], [364, 100], [362, 90], [480, 200], [392, 105]];
+  for (const [x, y] of spots) {
+    const m = moveRect({ x: 20, y: 20, w: 16, h: 12 }, x, y);
+    assert.deepEqual([m.x, m.y], [x, y]);
+  }
+  assert.ok(hitsBuilding({ x: 340, y: 100, w: 16, h: 12 }), 'but not indoors');
+  assert.equal(guessSun(364, 100, 16, 12), 'part', 'morning sun on the patio');
+  assert.equal(guessArea({ x: 364, y: 100, w: 16, h: 12 }), 'back');
+});
+
+// ---------- Planned beds ----------
+
+test('a bed counts as already there unless it is marked planned', () => {
+  assert.equal(isPlanned(bed()), false);
+  assert.equal(isPlanned(bed({ status: 'existing' })), false);
+  assert.equal(isPlanned(bed({ status: 'planned' })), true);
+  assert.deepEqual(scorePlantForBed(tomato, bed({ status: 'planned' })), scorePlantForBed(tomato, bed()));
+  for (const kind of ['in-ground', 'raised', 'container']) {
+    assert.match(soilTips(bed({ kind, status: 'planned' }))[0], /^Before you plant/);
+    assert.doesNotMatch(soilTips(bed({ kind }))[0], /^Before you plant/);
+  }
+});
+
+// ---------- Things taken off the map ----------
+
+test('the small building stops blocking beds once it is off the map', () => {
+  const { outbuilding } = YARD;
+  const r = { x: 300, y: 205, w: 20, h: 16 };
+  const spot = { ...r, x: outbuilding.x + 4, y: outbuilding.y + 6 };
+  assert.ok(hitsBuilding(spot));
+  assert.notDeepEqual(moveRect(r, spot.x, spot.y), spot);
+  assert.ok(!hitsBuilding(spot, ['outbuilding']));
+  assert.deepEqual(moveRect(r, spot.x, spot.y, ['outbuilding']), spot);
+  const beside = { x: 390, y: 180, w: 10, h: 10 };
+  assert.equal(resizeOnScreen(beside, 20, 0, false).w, 20, 'stops at its wall');
+  assert.equal(resizeOnScreen(beside, 20, 0, false, ['outbuilding']).w, 30);
+  assert.ok(hitsBuilding({ ...r, x: 200, y: 100 }, ['outbuilding', 'tree-1']), 'the house always blocks');
+});
+
+test('a tree off the map casts no shade', () => {
+  YARD.trees.forEach((t, i) => {
+    assert.equal(guessSun(t.cx, t.cy), 'shade');
+    assert.equal(guessSun(t.cx, t.cy, 0, 0, ['outbuilding', 'nonsense']), 'shade');
+    if ([3, 4, 7].includes(i)) assert.equal(guessSun(t.cx, t.cy, 0, 0, [`tree-${i}`]), 'full', `tree-${i}`);
+  });
+  assert.equal(guessSun(250, 56, 20, 10, REMOVABLE.map((t) => t.id)), 'shade', 'the house still does');
+});
+
+test('everything removable has its own id, and old saves hide nothing', () => {
+  assert.deepEqual(REMOVABLE.map((t) => t.id), ['outbuilding', ...YARD.trees.map((_, i) => `tree-${i}`)]);
+  assert.deepEqual(hiddenThings({ settings: {} }), []);
+  assert.deepEqual(hiddenThings({ settings: { yardHidden: ['tree-1'] } }), ['tree-1']);
+});
+
+// ---------- Soil tests ----------
+
+test('a soil test changes what suits a bed', () => {
+  const suits = (id, soilTest) => suggestBedsForPlant(PLANTS.find((p) => p.id === id), state({ beds: [bed({ soil: 'unknown' })], soilTest }))[0];
+  const none = suits('blueberry', null);
+  assert.ok(none.warnings.some((w) => /Test it first/.test(w)));
+  const alkaline = suits('blueberry', { ph: 7.4 });
+  assert.equal(alkaline.warnings[0], 'Your soil pH of 7.4 is higher than blueberries like. Grow them in a pot of acidic mix instead.');
+  assert.ok(alkaline.score < 50 && alkaline.score < none.score);
+  const acidic = suits('blueberry', { ph: 5 });
+  assert.ok(acidic.score > none.score);
+  assert.ok(!acidic.warnings.some((w) => /pH|acid/.test(w)));
+  assert.equal(acidic.reasons[0], 'Your soil pH of 5.0 suits blueberries.');
+  assert.ok(suits('lavender', { ph: 7.4 }).score > suits('lavender', { ph: 5.5 }).score);
+  assert.ok(suits('red-maple', { ph: 7.6 }).warnings.some((w) => /higher than red maples like/.test(w)));
+  assert.ok(suits('tomato', { ph: 7.2 }).score >= suits('tomato', null).score - 10, 'a small miss is a small penalty');
+});
+
+test('the yard test stays out of pots, and a bed’s own test wins', () => {
+  const blueberryIn = (b) => suggestBedsForPlant(PLANTS.find((p) => p.id === 'blueberry'), state({ beds: [b], soilTest: { ph: 7.4 } }))[0];
+  assert.ok(!blueberryIn(bed({ kind: 'container', soil: 'raised-mix' })).warnings.some((w) => /7\.4/.test(w)));
+  assert.ok(!blueberryIn(bed({ soilTest: { ph: 5 } })).warnings.some((w) => /pH/.test(w)));
+  const carrots = (soilTest, soil) => suggestBedsForPlant(PLANTS.find((p) => p.id === 'carrot'), state({ beds: [bed({ soil })], soilTest }))[0].score;
+  assert.ok(carrots({ texture: 'clay' }, 'unknown') < carrots(null, 'unknown'), 'fills in a blank');
+  assert.equal(carrots({ texture: 'clay' }, 'loam'), carrots(null, 'loam'), 'her own answer stands');
 });

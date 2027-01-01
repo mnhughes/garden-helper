@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(0.7 1.6) scale(0.962)">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 60C33 44 33 24 33 5" fill="none"/>
+    <path d="M30 60.5C20 46 11 32 6 16c13 12 23 28 27 44.5z" fill="#3E9B5F"/>
+    <path d="M31 60.5C38 47 47 33 59 21c-4 15-13 29-24 39.5z" fill="#6DBE7B"/>
+    <path d="M31 60Q27.8 48.3 14 46Q18.9 59.1 31 60z" fill="#6DBE7B" stroke-width="2"/>
+    <path d="M33 60Q44.5 60.9 50 49Q36.8 49.2 33 60z" fill="#3E9B5F" stroke-width="2"/>
+    <ellipse cx="33" cy="5.5" rx="2.5" ry="3" fill="#A9D68F" stroke-width="2"/>
+    <ellipse cx="36.5" cy="11" rx="3" ry="3.8" transform="rotate(25 36.5 11)" fill="#EE6A5A" stroke-width="2"/>
+    <path d="M32 11.2A2.9 2.9 0 0 1 34.5 15.5A2.9 2.9 0 0 1 32 19.8A2.9 2.9 0 0 1 27 19.8A2.9 2.9 0 0 1 24.5 15.5A2.9 2.9 0 0 1 27 11.2A2.9 2.9 0 0 1 32 11.2z" fill="#EE6A5A" stroke-width="2.2"/>
+    <path d="M31.1 12.7A1.8 1.8 0 0 1 32.7 15.5A1.8 1.8 0 0 1 31.1 18.3A1.8 1.8 0 0 1 27.9 18.3A1.8 1.8 0 0 1 26.3 15.5A1.8 1.8 0 0 1 27.9 12.7A1.8 1.8 0 0 1 31.1 12.7z" fill="#F9B8A6" stroke="none"/>
+    <path d="M41.4 18.7A3.9 3.9 0 0 1 44.7 24.5A3.9 3.9 0 0 1 41.4 30.3A3.9 3.9 0 0 1 34.6 30.3A3.9 3.9 0 0 1 31.3 24.5A3.9 3.9 0 0 1 34.6 18.7A3.9 3.9 0 0 1 41.4 18.7z" fill="#EE6A5A" stroke-width="2.2"/>
+    <path d="M40.2 20.8A2.4 2.4 0 0 1 42.3 24.5A2.4 2.4 0 0 1 40.2 28.2A2.4 2.4 0 0 1 35.9 28.2A2.4 2.4 0 0 1 33.7 24.5A2.4 2.4 0 0 1 35.9 20.8A2.4 2.4 0 0 1 40.2 20.8z" fill="#F9B8A6" stroke="none"/>
+    <path d="M37.7 29.7A6.6 6.6 0 0 1 43.3 39.5A6.6 6.6 0 0 1 37.7 49.3A6.6 6.6 0 0 1 26.3 49.3A6.6 6.6 0 0 1 20.7 39.5A6.6 6.6 0 0 1 26.3 29.7A6.6 6.6 0 0 1 37.7 29.7z" fill="#F2836F" stroke-width="2.5"/>
+    <path d="M35.6 33.2A4.1 4.1 0 0 1 39.3 39.5A4.1 4.1 0 0 1 35.6 45.8A4.1 4.1 0 0 1 28.4 45.8A4.1 4.1 0 0 1 24.8 39.5A4.1 4.1 0 0 1 28.4 33.2A4.1 4.1 0 0 1 35.6 33.2z" fill="#FDE3D2" stroke="none"/>
+  </g>
+  <path d="M29.5 15.5h.1M38 24h.1" fill="none" stroke="#FCE38A" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="27.4" cy="38.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="36.6" cy="38.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M30 43.5c1.5 1.5 2.5 1.5 4 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="24.8" cy="43" r="1.9" fill="#F59BA6" fill-opacity=".75"/>
+  <circle cx="39.2" cy="43" r="1.9" fill="#F59BA6" fill-opacity=".75"/>
+  </g>
+</svg>

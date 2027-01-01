@@ -40,7 +40,7 @@ export const SEASONAL = [
   {
     id: 'dormant-pruning', type: 'prune', priority: 2, when: { rel: 'lastFrost', weeks: [-8, -5] }, categories: ['shrub', 'fruit'],
     title: 'Prune summer-blooming shrubs while they are bare',
-    detail: 'Late winter is the time for panicle hydrangeas and other shrubs that bloom on new growth. Leave lilacs, azaleas and bigleaf hydrangeas alone, because they already hold this year\'s flower buds.',
+    detail: 'Late winter is the time for panicle hydrangeas and other shrubs that bloom on new growth. Leave lilacs, azaleas, forsythia and bigleaf hydrangeas alone, because they already hold this year\'s flower buds. Leave butterfly bush until new growth shows in May.',
   },
 
   // Early spring

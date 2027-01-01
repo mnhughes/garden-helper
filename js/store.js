@@ -7,15 +7,19 @@ const KEY = 'garden-helper:v1';
 export function defaultState() {
   return {
     version: 1,
+    savedAt: null,            // ISO time of the last successful save on this device
     settings: {
       textSize: 'normal',     // 'normal' | 'large' | 'larger'
       lastFrost: null,        // 'MM-DD' override of the average last spring frost, or null for the default
       firstFrost: null,       // 'MM-DD' override of the average first fall frost, or null
       onboarded: false,
+      yardHidden: [],         // things taken off the yard sketch: 'outbuilding', 'tree-0', 'tree-1' … (see js/views/yard)
+      lastBackupAt: null,     // ISO time of the last backup file she saved, or null
     },
-    myPlants: [],             // [{ uid, plantId, customName, bedId, status, plantedOn, qty, notes, addedOn }]
-    customPlants: [],         // [{ id: 'custom-…', name, category, sun, water, notes }]
-    beds: [],                 // [{ id, name, area, kind, x, y, w, h, sun, drainage, soil, notes }]
+    myPlants: [],             // [{ uid, plantId, customName, bedId, status, plantedOn, startedOn, established, qty, notes, extraCare, addedOn }]
+    customPlants: [],         // [{ id: 'custom-…', name, category, sun, water, notes, plus optional library-style details }]
+    beds: [],                 // [{ id, name, status, area, kind, x, y, w, h, sun, drainage, soil, soilTest, notes }]
+    soilTest: null,           // whole-yard soil test results, or null. Beds can carry their own in bed.soilTest. See js/engine/soil.js
     tasks: { done: {}, snoozed: {} },  // done[taskKey] = 'YYYY-MM-DD', snoozed[taskKey] = 'YYYY-MM-DD' (hidden until)
     journal: [],              // [{ id, date, text, photo, plantUid, bedId }]
     shopping: [],             // [{ id, text, done }]
@@ -49,15 +53,46 @@ function migrate(saved) {
   return merged;
 }
 
-function persist() {
-  const raw = JSON.stringify(state);
+// What happened the last time the app tried to save. The header's "Saved" mark reads this.
+const saveStatus = { ok: true, at: null, canSave: true };
+
+/** Can this browser keep data at all? (Some private windows cannot.) */
+function probeStorage() {
+  if (!hasStorage) return true;
   try {
-    if (hasStorage) localStorage.setItem(KEY, raw);
-    else memory = raw;
+    localStorage.setItem(`${KEY}:probe`, '1');
+    localStorage.removeItem(`${KEY}:probe`);
     return true;
   } catch {
-    return false; // storage full (usually photos); callers can warn
+    return false;
   }
+}
+saveStatus.canSave = probeStorage();
+saveStatus.at = state.savedAt || null;
+
+function persist() {
+  const at = new Date().toISOString();
+  state.savedAt = at;
+  const raw = JSON.stringify(state);
+  let ok = true;
+  try {
+    if (hasStorage) {
+      localStorage.setItem(KEY, raw);
+      ok = localStorage.getItem(KEY) === raw; // read it back, so "Saved" is only shown when it truly is
+    } else {
+      memory = raw;
+    }
+  } catch {
+    ok = false; // storage full (usually photos) or saving is switched off
+  }
+  saveStatus.ok = ok;
+  if (ok) saveStatus.at = at;
+  return ok;
+}
+
+/** { ok, at, canSave }: whether the last change was saved, when, and whether this browser can save at all. */
+export function getSaveStatus() {
+  return { ...saveStatus };
 }
 
 /** Current saved data. Treat as read-only; change it with update(). */

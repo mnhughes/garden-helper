@@ -102,7 +102,8 @@ This calendar holds general garden jobs for the area and updates by itself. To r
 ## What is private
 
 - The plant list, yard map, journal and photos stay on the phone. They are never sent to GitHub or anywhere else. This also means the emails and the subscribed calendar show general jobs, not jobs for the plants on that list.
-- Because nothing is stored online, a lost phone means a lost garden record. Save a backup from the app's **Settings** now and then.
+- Everything she adds is saved on her own device the moment she changes it. The **Saved** mark at the top of every screen shows this, and tapping it says when the garden was last saved and backed up.
+- Because nothing is stored online, a lost phone means a lost garden record. **Settings → Back up or move your garden** makes a backup file she can keep in iCloud Drive or email to herself. The same file opens her garden on a computer or a new phone. The app shows a small dot on the Saved mark when a backup is due.
 - This repository and the website are public. They name the city and ZIP code, and hold no personal details.
 - The email addresses and the app password are kept in GitHub's encrypted secrets. Nobody can read them there, not even you, but you can replace them.
 - The records of each run on the **Actions** tab are public too. They show the subject of an email, never who it went to.

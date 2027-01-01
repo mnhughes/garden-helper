@@ -12,10 +12,11 @@ import { ANNUALS } from '../js/data/plants/annuals.js';
 import { PERENNIALS } from '../js/data/plants/perennials.js';
 import { BULBS } from '../js/data/plants/bulbs.js';
 import { SHRUBS } from '../js/data/plants/shrubs.js';
+import { TREES } from '../js/data/plants/trees.js';
 
 const FILES = {
   vegetable: VEGETABLES, herb: HERBS, fruit: FRUIT, annual: ANNUALS,
-  perennial: PERENNIALS, bulb: BULBS, shrub: SHRUBS,
+  perennial: PERENNIALS, bulb: BULBS, shrub: SHRUBS, tree: TREES,
 };
 const DETAILS = Object.values(FILES).flat();
 const INDEX = new Map(PLANT_INDEX.map((p) => [p.id, p]));
@@ -94,6 +95,7 @@ test('PLANTS lists every index entry in order', () => {
 test('basic fields are present with allowed values', () => {
   checkAll((p, expect) => {
     expect(isText(p.blurb), 'blurb must be text');
+    if ('plural' in p) expect(isText(p.plural), 'plural must be text when it is given');
     expect(LIFECYCLES.includes(p.lifecycle), `lifecycle "${p.lifecycle}" is not allowed`);
     expect(Array.isArray(p.sun) && p.sun.length > 0 && new Set(p.sun).size === p.sun.length
       && p.sun.every((s) => SUN.includes(s)), 'sun must list full, part or shade');

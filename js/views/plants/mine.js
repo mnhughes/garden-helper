@@ -1,12 +1,16 @@
 // #/plants/mine/<uid>: one of her plants, with its details to change and the advice for it below.
+// #/plants/mine/<uid>/spot opens the same page at "Where should it go?".
 
-import { h, confirmSheet, mount, openSheet, toast } from '../../ui.js';
+import { h, confirmSheet, mount, toast, today } from '../../ui.js';
 import { resolvePlant } from '../../data/plants.js';
-import { backLink, bedFits, fitChip, notFound, save } from './shared.js';
-import { STATUS_OPTIONS, bedSelect, dateField, field, groupField, openCustomSheet, segmented, stepper, textarea } from './forms.js';
-import { hero, plantSections } from './detail.js';
+import { isEstablished } from '../../engine/schedule.js';
+import { STATUS_LABEL, backLink, bedFits, canSettleIn, clashNotice, notFound, save, stageOptions } from './shared.js';
+import { bedSelect, choices, dateField, field, groupField, stacked, stepper, textarea } from './forms.js';
+import { hero, plantSections, whereSection } from './detail.js';
+import { detailSteps, hasDetails, openStep } from './details.js';
+import { openReminderSheet, remindersSection } from './reminders.js';
 
-const NOTES_DELAY = 500;
+const TYPING_DELAY = 500;
 
 export function renderMine(root, { route, store, navigate }) {
   const uid = route.params[1];
@@ -15,20 +19,32 @@ export function renderMine(root, { route, store, navigate }) {
   // Her own edits save straight away without redrawing, so the keyboard and the control she is using stay put.
   let editing = false;
   let removed = false;
-  function change(fn) {
+  function saveQuietly(fn) {
     editing = true;
-    save(store, (s) => { const entry = find(s); if (entry) fn(entry); });
+    save(store, fn);
     editing = false;
   }
+  const change = (fn) => saveQuietly((s) => { const entry = find(s); if (entry) fn(entry); });
+  /** Change the plant itself, when it is one she made. */
+  const changePlant = (fn) => saveQuietly((s) => {
+    const entry = find(s);
+    const plant = entry && s.customPlants.find((p) => p.id === entry.plantId);
+    if (plant) fn(plant);
+  });
 
-  let notesTimer = null;
-  let pendingNotes = null;
-  function flushNotes() {
-    clearTimeout(notesTimer);
-    if (pendingNotes === null || removed) return;
-    const notes = pendingNotes;
-    pendingNotes = null;
-    change((e) => { e.notes = notes; });
+  // Typing is saved after a short pause, or at once when she moves on. One waiting change per box.
+  const waiting = new Map();
+  let typingTimer = null;
+  function afterTyping(box, fn) {
+    waiting.set(box, fn);
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(flushTyping, TYPING_DELAY);
+  }
+  function flushTyping() {
+    clearTimeout(typingTimer);
+    const changes = [...waiting.values()];
+    waiting.clear();
+    if (!removed) changes.forEach((fn) => fn());
   }
 
   function draw() {
@@ -39,73 +55,158 @@ export function renderMine(root, { route, store, navigate }) {
       mount(root, notFound('#/plants', 'My plants'));
       return;
     }
-
-    const planted = dateField('Date planted', entry.plantedOn, (v) => change((e) => { e.plantedOn = v; }));
-    planted.hidden = entry.status === 'planned';
-    const bedSlot = h('div');
-    const drawBed = () => mount(bedSlot, bedControls(plant));
-    drawBed();
+    const status = STATUS_LABEL[entry.status] ? entry.status : 'planned';
+    const fits = bedFits(plant, state, uid);
+    const current = fits.find((f) => f.bed.id === entry.bedId);
+    const setBed = (id, focusId) => { flushTyping(); change((e) => { e.bedId = id; }); redraw(focusId); };
 
     mount(root,
       backLink('#/plants', 'My plants'),
       hero(plant),
+      plant.custom && !hasDetails(plant) ? h('div', { class: 'notice notice--good plants-invite' }, h('div', null,
+        h('p', null, 'Add when you plant it and what it needs, and you will get reminders for it. Fill in as much or as little as you like.'),
+        h('button', { class: 'btn', type: 'button', onclick: () => goTo('plants-details-title') }, 'Add more details'))) : null,
+
       h('section', { class: 'section card plants-mine' },
-        h('h2', null, 'In your garden'),
-        groupField('How is it going?', segmented(STATUS_OPTIONS, entry.status, (v) => {
-          flushNotes();
+        h('h2', null, 'Your plant'),
+        h('p', { class: 'muted' }, 'Changes are saved as you make them.'),
+        groupField('Where is it now?', stacked(stageOptions(plant, status), status, (v) => {
+          flushTyping();
           change((e) => { e.status = v; });
-          draw(); // the planting dates below read differently once it is growing
+          redraw('plants-stage'); // the dates and reminders below read differently at each stage
         })),
-        planted,
+        status === 'started' ? dateField('Date sown', entry.startedOn, (v) => change((e) => { e.startedOn = v; })) : null,
+        ['growing', 'done'].includes(status) ? dateField('Date planted', entry.plantedOn, (v) => {
+          change((e) => { e.plantedOn = v; });
+        }) : null,
+        status === 'growing' && canSettleIn(plant) ? established(entry) : null,
         groupField('How many', stepper(entry.qty || 1, (n) => change((e) => { e.qty = n; }))),
-        bedSlot,
+        fits.length ? h('div', { class: 'field' },
+          field('Bed', bedSelect(fits, entry.bedId, (id) => setBed(id, 'plants-bed'))),
+          current ? clashNotice(plant, current.clashes, h('button', {
+            class: 'btn', type: 'button', onclick: chooseBed,
+          }, 'Move to another bed')) : null,
+          current && current.note ? h('p', { class: 'plants-fit-note' }, current.note) : null,
+          h('button', { class: 'btn', type: 'button', onclick: () => goTo('plants-where') }, 'Suggest a spot')) : null,
         field('Notes', textarea(entry.notes, (v) => {
-          pendingNotes = v;
-          clearTimeout(notesTimer);
-          notesTimer = setTimeout(flushNotes, NOTES_DELAY);
+          afterTyping('notes', () => change((e) => { e.notes = v; }));
         }, 'Variety, color, how it did this year'))),
-      plantSections(plant, state, { inGround: entry.status === 'growing' }),
+
+      plant.custom ? detailSteps(plant, state.settings, editStep) : reminders(plant, entry, 'My own reminders'),
+      plantSections(plant, state, {
+        status,
+        bedId: entry.bedId,
+        lookingAfter: plant.custom ? (plant.care || []).length > 0 && reminders(plant, entry, 'Looking after it') : undefined,
+      }),
+      whereSection(plant, state, {
+        uid,
+        bedId: entry.bedId,
+        onPick: (bed) => { setBed(bed.id, 'plants-where'); toast(`Moved to ${bed.name}`); },
+      }),
       h('div', { class: 'section plants-remove' },
-        plant.custom ? h('button', { class: 'btn', type: 'button', onclick: editCustom }, 'Change plant details') : null,
         h('button', { class: 'btn btn--danger', type: 'button', onclick: () => remove(plant) }, 'Remove from my plants')));
 
-    function bedControls() {
-      const now = store.getState();
-      const mine = find(now);
-      const fits = bedFits(plant, now, uid);
-      if (!fits.length) {
-        return h('div', { class: 'field' },
-          h('span', { class: 'field__label' }, 'Bed'),
-          h('p', { class: 'muted' }, 'You have not added any beds yet.'),
-          h('a', { class: 'btn', href: '#/yard' }, 'Add beds to the map'));
-      }
-      const current = fits.find((f) => f.bed.id === mine.bedId);
-      const setBed = (id) => { change((e) => { e.bedId = id; }); drawBed(); };
-      return h('div', { class: 'field' },
-        field('Bed', bedSelect(fits, mine.bedId, setBed)),
-        current && current.note ? h('p', { class: 'plants-fit-note' }, current.note) : null,
-        fits.some((f) => f.fit)
-          ? h('button', { class: 'btn', type: 'button', onclick: () => suggestSpot(fits, mine.bedId, setBed) }, 'Suggest a spot') : null);
-    }
+    // Names for the two controls that redraw the page, so focus can return to them.
+    root.querySelector('.plants-option[aria-pressed="true"]').id = 'plants-stage';
+    const bedBox = root.querySelector('.plants-mine .select');
+    if (bedBox) bedBox.id = 'plants-bed';
   }
 
-  function suggestSpot(fits, currentId, setBed) {
-    const sheet = openSheet({
-      title: 'Suggest a spot',
-      content: h('div', { class: 'plants-list' }, fits.map(({ bed, fit, note }) => h('div', { class: 'card plants-spot' },
-        h('div', { class: 'row row--between row--wrap' }, h('h3', null, bed.name), fitChip(fit)),
-        note ? h('p', null, note) : null,
-        bed.id === currentId
-          ? h('p', { class: 'muted' }, 'It is here now.')
-          : h('button', { class: 'btn', type: 'button', onclick: () => { sheet.close(); setBed(bed.id); toast(`Moved to ${bed.name}`); } }, 'Put it here')))),
+  /** Put her on the bed picker, opened where the phone allows it. */
+  function chooseBed() {
+    const box = document.getElementById('plants-bed');
+    box.focus();
+    try { box.showPicker(); } catch { /* not supported: it has focus, and one tap opens it */ }
+  }
+
+  /** Older plants skip the jobs meant for young ones. */
+  function established(entry) {
+    return groupField('Is it well established?', choices(
+      [['yes', 'Yes'], ['no', 'Not yet']], isEstablished(entry, today()) ? 'yes' : 'no',
+      (v) => {
+        change((e) => {
+          if (v === 'yes') { e.established = true; return; }
+          delete e.established;
+          // A planting date of long ago says the opposite, so it must be wrong.
+          if (isEstablished(e, today())) e.plantedOn = null;
+        });
+        draw();
+      },
+    ), 'In the ground two years or more. It will not get reminders meant for young plants.');
+  }
+
+  /** Move to a heading on this page. */
+  function goTo(id) {
+    const heading = document.getElementById(id);
+    if (!heading) return;
+    heading.scrollIntoView();
+    heading.focus({ preventScroll: true });
+  }
+
+  /** Draw the page again after a change, and carry on from the control she was using. */
+  function redraw(focusId) {
+    draw();
+    const el = document.getElementById(focusId);
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  // ---------- Reminders: `care` on a plant she made, `extraCare` on one from the library ----------
+
+  const changeReminders = (plant, fn) => (plant.custom
+    ? changePlant((p) => { p.care = fn(p.care || []); })
+    : change((e) => { e.extraCare = fn(e.extraCare || []); }));
+
+  function reminders(plant, entry, title) {
+    return remindersSection({
+      title,
+      list: (plant.custom ? plant.care : entry.extraCare) || [],
+      intro: 'Add anything you want to be reminded about that is not covered below.',
+      note: plant.custom && plant.timing && ['planned', 'started'].includes(entry.status)
+        ? 'These begin at planting time, because it is not in the garden yet.' : null,
+      onAdd: () => editReminder(plant, null),
+      onChange: (reminder) => editReminder(plant, reminder),
     });
   }
 
-  function editCustom() {
-    flushNotes();
+  function editReminder(plant, existing) {
+    flushTyping();
+    openReminderSheet({
+      plantName: plant.name,
+      existing,
+      newId: () => store.uid('r'),
+      onSave: (reminder) => {
+        changeReminders(plant, (list) => (existing
+          ? list.map((r) => (r.id === reminder.id ? reminder : r)) : [...list, reminder]));
+        redraw('plants-add-reminder');
+        toast(existing ? 'Changes saved' : 'Reminder added');
+      },
+      onDelete: () => {
+        changeReminders(plant, (list) => list.filter((r) => r.id !== existing.id));
+        redraw('plants-add-reminder');
+        toast('Reminder deleted');
+      },
+    });
+  }
+
+  // ---------- Details of a plant she made ----------
+
+  function editStep(id) {
+    flushTyping();
     const state = store.getState();
-    const existing = state.customPlants.find((p) => p.id === find(state).plantId);
-    openCustomSheet({ store, existing });
+    const plant = resolvePlant(find(state).plantId, state.customPlants);
+    if (id === 'reminders') {
+      if (plant.care && plant.care.length) goTo('plants-reminders-title');
+      else editReminder(plant, null);
+      return;
+    }
+    openStep(id, {
+      plant,
+      settings: state.settings,
+      change: changePlant,
+      afterTyping: (box, fn) => afterTyping(box, () => changePlant(fn)),
+      addReminder: () => editReminder(plant, null),
+      onClose: () => { flushTyping(); redraw(`plants-step-${id}`); },
+    });
   }
 
   async function remove(plant) {
@@ -130,11 +231,12 @@ export function renderMine(root, { route, store, navigate }) {
   }
 
   draw();
-  window.addEventListener('pagehide', flushNotes);
+  if (route.params[2] === 'spot') goTo('plants-where');
+  window.addEventListener('pagehide', flushTyping);
   const unsubscribe = store.subscribe(() => { if (!editing) draw(); });
   return () => {
     unsubscribe();
-    window.removeEventListener('pagehide', flushNotes);
-    flushNotes();
+    window.removeEventListener('pagehide', flushTyping);
+    flushTyping();
   };
 }

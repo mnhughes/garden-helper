@@ -176,8 +176,14 @@ function yearsAround(start, end) {
 /** Lower-case a name for use mid-sentence, keeping place names: "Japanese beetles" stays as it is. */
 function midSentence(name) {
   const text = String(name || 'plant');
-  const proper = /^(Japan|Colorado|Mexic|Asia|Asiatic|Europe|Septoria|Botrytis|Fusarium|Verticillium|Phytophthora|Cercospora|Alternaria|Four-lined [A-Z]|[A-Z]{2})/;
+  const proper = /^(Japan|Colorado|Mexic|Asia|Asiatic|Europe|Septoria|Botrytis|Fusarium|Verticillium|Phytophthora|Cercospora|Alternaria|Swiss|Brussels|Shasta|Four-lined [A-Z]|[A-Z]{2})/;
   return proper.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** One plant's name mid-sentence. Her own plants can be called anything, so those stay exactly as she typed them. */
+function nameOf(plant) {
+  // "Swiss chard": a plural that keeps its capital means the name does too.
+  return plant.custom || /^[A-Z]/.test(plant.plural || '') ? plant.name : midSentence(plant.name);
 }
 
 // Names that read better left as they are ("Plant lettuce outside", not "lettuces").
@@ -185,9 +191,12 @@ const NO_PLURAL = new Set([
   'lettuce', 'spinach', 'kale', 'garlic', 'sweet-corn', 'broccoli', 'cabbage', 'eggplant', 'basil', 'parsley',
   'cilantro', 'dill', 'chives', 'mint', 'oregano', 'thyme', 'rosemary', 'sage', 'impatiens', 'cosmos', 'bee-balm',
   'garden-phlox', 'sedum', 'coral-bells', 'lavender', 'butterfly-weed', 'boxwood', 'clematis', 'zucchini',
+  'okra', 'swiss-chard', 'cauliflower', 'asparagus', 'rhubarb', 'brussels-sprouts', 'alyssum', 'coleus', 'coreopsis', 'catmint',
 ]);
 
 function plural(plant) {
+  if (plant.custom) return plant.name;
+  if (plant.plural) return plant.plural;
   const name = midSentence(plant.name);
   if (NO_PLURAL.has(plant.id)) return name;
   if (/(o|s|x|ch|sh)$/.test(name)) return `${name}es`;
@@ -197,21 +206,42 @@ function plural(plant) {
 
 /** What actually goes in the ground: cloves, bulbs, seed potatoes … */
 function plantingNoun(plant) {
-  const special = { garlic: 'garlic cloves', potato: 'seed potatoes', onion: 'onion sets', dahlia: 'dahlia tubers' };
+  if (plant.custom) return plant.name;
+  const special = {
+    garlic: 'garlic cloves', potato: 'seed potatoes', onion: 'onion sets', dahlia: 'dahlia tubers', gladiolus: 'gladiolus corms',
+    asparagus: 'asparagus crowns', rhubarb: 'rhubarb crowns', 'sweet-potato': 'sweet potato slips', grape: 'grape vines',
+  };
   if (special[plant.id]) return special[plant.id];
-  return plant.category === 'bulb' ? `${midSentence(plant.name)} bulbs` : plural(plant);
+  return plant.category === 'bulb' ? `${nameOf(plant)} bulbs` : plural(plant);
 }
+
+/** A tree by category, or a fruit tree from the library: "Apple tree". */
+const isTree = (plant) => plant.category === 'tree' || (!plant.custom && / tree$/i.test(plant.name));
+
+/** "Plant tomatoes outside", or "Plant your redbud": trees and shrubs go in one at a time, and only ever outside. */
+function plantingTitle(plant, where = '') {
+  const single = !plant.custom && (isTree(plant) || plant.category === 'shrub');
+  return single ? `Plant your ${nameOf(plant)}` : `Plant ${plantingNoun(plant)}${where}`;
+}
+
+/** The name in front of "seeds": "tomato", "Brussels sprout". */
+const seedName = (plant) => (plant.custom ? plant.name : nameOf(plant).replace(/ sprouts$/, ' sprout'));
 
 function spacingSentence(plant) {
   const n = plant.spacingIn;
   if (!Number.isFinite(n) || n <= 0) return '';
+  // For a big tree, spacing is the distance to keep from anything else. Arborvitae's 4 feet is for a hedge.
+  if (plant.category === 'tree' && n >= 120) return `Keep it about ${Math.round(n / 12)} feet from buildings and other trees.`;
   if (n >= 36) return `Leave about ${Math.round((n / 12) * 2) / 2} feet between plants.`.replace('.5 feet', '½ feet');
   return `Leave about ${n} ${n === 1 ? 'inch' : 'inches'} between plants.`;
 }
 
+/** Brussels sprouts and the like go out in summer, when frost is no worry but heat is. */
+const isSummer = (win) => Boolean(win) && win.start.getMonth() >= 5 && win.start.getMonth() <= 7;
+
 /** Spacing and frost caution together, to keep the detail to two sentences. */
-function plantingSentence(plant) {
-  const caution = {
+function plantingSentence(plant, win) {
+  const caution = !isSummer(win) && {
     tender: 'wait if frost is in the forecast, because it will kill them',
     'half-hardy': 'cover them if a hard freeze is forecast',
   }[plant.frost];
@@ -244,35 +274,38 @@ const sentences = (...parts) => parts.filter(Boolean).slice(0, 2).join(' ');
 const PLANTING_JOBS = [
   {
     field: 'startIndoors', rel: 'lastFrost', jobId: 'start-indoors', type: 'sow-indoors',
-    title: (p) => `Start ${midSentence(p.name)} seeds indoors`,
+    title: (p) => `Start ${seedName(p)} seeds indoors`,
     detail: (p, w) => {
       const others = [
         w.directSow && `sow seeds outside ${spanWords(w.directSow)}`,
         w.transplant && `buy ${p.id === 'onion' ? 'onion sets' : 'young plants'} and set them out ${spanWords(w.transplant)}`,
       ].filter(Boolean);
       return sentences(
-        'Use damp seed-starting mix, with a bright light close above the seedlings.',
+        isSummer(w.transplant)
+          ? 'Sow in small pots, and keep them damp in a bright spot out of the hottest sun.'
+          : 'Use damp seed-starting mix, with a bright light close above the seedlings.',
         others.length ? `Or skip this and ${others.join(', or ')}.` : '',
       );
     },
   },
   {
     field: 'directSow', rel: 'lastFrost', jobId: 'direct-sow', type: 'sow',
-    title: (p) => `Sow ${midSentence(p.name)} seeds outside`,
+    title: (p) => `Sow ${seedName(p)} seeds outside`,
     detail: (p, w) => sentences(
-      plantingSentence(p),
+      plantingSentence(p, w.directSow),
       w.transplant ? `Or set out young plants instead, ${spanWords(w.transplant)}.` : 'Keep the soil damp until they come up.',
     ),
   },
   {
     field: 'transplant', rel: 'lastFrost', jobId: 'transplant', type: 'plant',
-    title: (p) => `Plant ${plantingNoun(p)} outside`,
+    title: (p) => plantingTitle(p, ' outside'),
     detail: (p, w) => {
       let second = soilSentence(p) || 'Water them in well after planting.';
       if (w.directSow) second = `Use young plants, or sow seeds outside instead, ${spanWords(w.directSow)}.`;
       else if (p.id === 'onion') second = 'Use sets from the garden center, or seedlings you started indoors.';
+      else if (isSummer(w.transplant) && w.startIndoors) second = 'Use the seedlings you started, and water every day for the first week because summer sun is hard on them.';
       else if (w.startIndoors) second = 'Use seedlings you started indoors, or buy young plants.';
-      return sentences(plantingSentence(p), second);
+      return sentences(plantingSentence(p, w.transplant), second);
     },
   },
   {
@@ -280,7 +313,7 @@ const PLANTING_JOBS = [
     title: (p) => `Sow a fall crop of ${plural(p)}`,
     detail: (p) => {
       // These go into pots first, then into the bed about five weeks later.
-      if (['broccoli', 'cabbage'].includes(p.id)) {
+      if (['broccoli', 'cabbage', 'cauliflower'].includes(p.id)) {
         return 'Sow in pots in a bright spot out of the hottest sun, and keep them damp. Move the young plants to the garden about 5 weeks later.';
       }
       return sentences(
@@ -291,12 +324,12 @@ const PLANTING_JOBS = [
   },
   {
     field: 'fallPlant', rel: 'firstFrost', jobId: 'fall-plant', type: 'plant',
-    title: (p) => `Plant ${plantingNoun(p)}`,
+    title: (p) => plantingTitle(p),
     detail: (p) => {
       if (p.category === 'bulb' || p.id === 'garlic') {
         return sentences('Set them pointed end up and water once after planting.', spacingSentence(p));
       }
-      if (p.category === 'shrub' || p.category === 'perennial') {
+      if (isTree(p) || ['shrub', 'perennial'].includes(p.category)) {
         return sentences('Cool fall weather helps roots settle in, so water weekly until the ground freezes.', spacingSentence(p));
       }
       return sentences(spacingSentence(p), soilSentence(p));
@@ -340,9 +373,20 @@ function carePriority(care) {
   return care.type === 'divide' ? 3 : 2;
 }
 
-function careJobs(plant, year, settings) {
-  return (Array.isArray(plant.care) ? plant.care : []).flatMap((care) => windowsFor(care.when, year, settings).map((win) => ({
-    jobId: care.id, title: care.title, detail: care.detail || '', type: care.type, priority: carePriority(care), ...win,
+/**
+ * A reminder she writes mid-month would miss that month's turn (the first week), and not be seen for a month or a
+ * year. Reminders carry the day they were written in `addedOn`, and the turn they just missed moves to that day.
+ */
+function fromDayWritten(win, care) {
+  const written = ['once', 'month'].includes(care.when.every || 'once') ? parseDay(care.addedOn) : null;
+  if (!written || win.end >= written || isoDate(win.start).slice(0, 7) !== isoDate(written).slice(0, 7)) return win;
+  return { ...win, start: written, end: addDays(written, 6) };
+}
+
+/** Dated jobs for a list of care jobs: a plant's own `care`, or the reminders she added to one of her plants. */
+function careJobs(list, year, settings) {
+  return (Array.isArray(list) ? list : []).flatMap((care) => windowsFor(care?.when, year, settings).map((win) => ({
+    jobId: care.id, title: care.title, detail: care.detail || '', type: care.type, priority: carePriority(care), ...fromDayWritten(win, care),
   })));
 }
 
@@ -386,9 +430,38 @@ function pestJobs(plant, year) {
  * not category: tulips are permanent, but dahlias are lifted each fall and replanted each spring ('annual').
  * Category is only a fallback for plants with no lifecycle on record.
  */
-const isLongLived = (plant) => (plant.lifecycle
+export const isLongLived = (plant) => (plant.lifecycle
   ? plant.lifecycle === 'perennial'
-  : ['perennial', 'shrub', 'bulb'].includes(plant.category));
+  : ['perennial', 'shrub', 'bulb', 'tree', 'fruit'].includes(plant.category));
+
+/** Two years in the ground: past the young-plant stage. She can also say so herself, with `established`. */
+const ESTABLISHED_DAYS = 730;
+
+/** Has one of her plants been in the ground for two years by a given day? */
+export function isEstablished(entry, day) {
+  if (entry.status !== 'growing') return false;
+  const plantedOn = parseDay(entry.plantedOn);
+  return Boolean(entry.established) || (Boolean(plantedOn) && daysBetween(plantedOn, day) > ESTABLISHED_DAYS);
+}
+
+/**
+ * Jobs only a young plant needs, which the plant data says in the title: "Water young apple trees", "Put a guard
+ * around your young oak", "Water new coneflowers in dry weather". "New" counts only for watering, because other
+ * jobs use it for other things (new leaves, new bagworms). "Young or potted" plants need the job at any age.
+ */
+const isForYoungPlants = (job) => (job.type === 'water' ? /\b(young|new|first-year)\b/i : /\b(young(?! or)|first-year)\b/i).test(job.title);
+
+/** These give nothing worth picking in their first year, so their picking jobs wait. */
+const SLOW_TO_CROP = new Set(['asparagus', 'rhubarb', 'grape', 'apple', 'peach', 'cherry', 'pear']);
+
+/** True when a care job does not suit the age of the plant: too old for it, or too young. */
+function wrongAge(entry, plant, job) {
+  const old = isEstablished(entry, job.start);
+  if (isForYoungPlants(job)) return old && isLongLived(plant);
+  if (job.type !== 'harvest' || !SLOW_TO_CROP.has(plant.id) || old) return false;
+  const plantedOn = parseDay(entry.plantedOn);
+  return entry.status !== 'growing' || (Boolean(plantedOn) && daysBetween(plantedOn, job.start) < 365);
+}
 
 /** When the plant can first go in the ground outside in a year, one date per planting season. */
 function outdoorStarts(plant, year, settings) {
@@ -408,6 +481,8 @@ function seasonEnd(plant, from) {
  * Describe one myPlants entry: does a planting job, a care window or a pest check apply to it?
  *
  * Planting: skipped once it is growing this season. Growing long-lived plants are never planted again.
+ * Started (seedlings indoors): this season's seed sowing is behind her, but planting outside is still to come.
+ *                 Care is the same as for planned, since nothing is in the garden yet.
  * Care, growing:  long-lived plants get all of it from the day they were planted. Annuals get it from planting
  *                 until the season ends; after that they count as planned for the next season.
  * Care, planned:  nothing until a planting season has opened since she added the plant, because there is nothing
@@ -421,6 +496,9 @@ function entryRules(entry, plant, settings) {
   const addedOn = parseDay(entry.addedOn);
   // "Growing" with no planting date: the day she added it is the best guess we have.
   const since = plantedOn || (growing ? addedOn : null);
+  // The planting season her seedlings belong to. Seeds started in November or December are for next spring.
+  const sownOn = entry.status === 'started' ? parseDay(entry.startedOn) || addedOn : null;
+  const seedlingYear = sownOn && sownOn.getFullYear() + (sownOn.getMonth() >= 10 ? 1 : 0);
 
   const startsNear = (win) => [win.start.getFullYear() - 1, win.start.getFullYear(), win.start.getFullYear() + 1]
     .flatMap((y) => outdoorStarts(plant, y, settings));
@@ -441,6 +519,9 @@ function entryRules(entry, plant, settings) {
     growing,
     plantedOn,
     planting(job) {
+      if (entry.status === 'started' && ['start-indoors', 'direct-sow'].includes(job.jobId)) {
+        return Boolean(seedlingYear) && job.year !== seedlingYear;
+      }
       if (!growing) return true;
       if (longLived || !since) return false;
       if (since.getFullYear() === job.year) return false;
@@ -513,6 +594,24 @@ function seasonalTasks(jobs, years, settings, categories, saved) {
 }
 
 /**
+ * Move one of her plants on a stage when she ticks off the job that does it: sowing indoors makes a planned plant
+ * 'started', and planting or sowing outside makes it 'growing'. Edits the entry; returns the new status, or null.
+ * @param {object} entry  a myPlants entry   @param {{ type: string }} task   @param {string} day  'YYYY-MM-DD'
+ */
+export function advanceStage(entry, task, day) {
+  if (task.type === 'sow-indoors' && entry.status === 'planned') {
+    entry.status = 'started';
+    entry.startedOn = day;
+  } else if (['sow', 'plant'].includes(task.type) && ['planned', 'started'].includes(entry.status)) {
+    entry.status = 'growing';
+    entry.plantedOn = day;
+  } else {
+    return null;
+  }
+  return entry.status;
+}
+
+/**
  * Every task whose window touches [start, end], for the gardener's own plants plus seasonal jobs.
  * Done and snoozed tasks are included, flagged.
  * @param {{ start: Date, end: Date, state: object, includeSeasonal?: boolean, lookup?: Function, seasonal?: object[] }} opts
@@ -536,6 +635,9 @@ export function tasksBetween({ start, end, state, includeSeasonal = true, lookup
     const rules = entryRules(entry, plant, settings);
     const owner = { owner: entry.uid, plantId: entry.plantId, plantUid: entry.uid, bedId: entry.bedId || null, source: 'plant' };
     const add = (job) => tasks.push(makeTask(job, owner, saved));
+    // Ticking off a planting job moves the plant on a stage, which can make the job itself no longer apply.
+    // Anything she ticked stays, so she still sees it struck through and can undo it.
+    const isTicked = (job) => Boolean(saved?.done?.[taskKey(entry.uid, job.jobId, job.start)]);
     const prefix = `${entry.uid}:`;
     const ticked = Object.keys(saved?.done || {}).filter((key) => key.startsWith(prefix)).map((key) => {
       const [jobId, date] = key.slice(prefix.length).split(':');
@@ -544,12 +646,14 @@ export function tasksBetween({ start, end, state, includeSeasonal = true, lookup
 
     for (const year of years) {
       for (const job of plantingJobs(plant, year, settings)) {
-        if (rules.planting(job) && !alreadyPlanted(job, ticked, plant)) add(job);
+        if (isTicked(job) || (rules.planting(job) && !alreadyPlanted(job, ticked, plant))) add(job);
       }
-      for (const raw of careJobs(plant, year, settings)) {
+      for (const raw of careJobs(plant.care, year, settings)) {
         const job = rules.shift(raw);
-        if (rules.care(job, job)) add(job);
+        if (isTicked(job) || (rules.care(job, job) && !wrongAge(entry, plant, job))) add(job);
       }
+      // Reminders she wrote for this one plant always come up: she chose the months herself.
+      for (const job of careJobs(entry.extraCare, year, settings)) add({ ...job, jobId: `own-${job.jobId}` });
       for (const job of pestJobs(plant, year)) {
         if (!rules.pest(job)) continue;
         const id = `${plant.id}:${job.jobId}:${isoDate(job.start)}`;
@@ -640,7 +744,7 @@ export function generalTasksBetween({ start, end, settings, plantIds = GENERAL_P
       care: (Array.isArray(plant.care) ? plant.care : []).filter((c) => c.when && (c.when.rel || (c.when.every || 'once') === 'once')),
     };
     for (const year of years) {
-      for (const job of [...plantingJobs(plant, year, settings), ...careJobs(onceOnly, year, settings)]) {
+      for (const job of [...plantingJobs(plant, year, settings), ...careJobs(onceOnly.care, year, settings)]) {
         tasks.push(makeTask(job, { owner: id, plantId: id, source: 'plant' }, null));
       }
     }
@@ -651,6 +755,8 @@ export function generalTasksBetween({ start, end, settings, plantIds = GENERAL_P
 
 /**
  * Real planting dates for a year, one row per plant. Windows that do not apply are null. Unknown ids are skipped.
+ * Only library plants are known by default: to include her own, pass a lookup that knows them, such as
+ * { lookup: (id) => resolvePlant(id, state.customPlants) }.
  * @returns {{ plant, startIndoors, directSow, transplant, fallSow, fallPlant }[]} each window { start, end } or null
  */
 export function plantingCalendar(year, plantIds, settings, { lookup = resolvePlant } = {}) {

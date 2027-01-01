@@ -104,6 +104,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: #fff; text-decoration: none;
   font-family: var(--font-display); font-weight: 700; font-size: 1.5rem;
 }
+.app-header__brand { margin-right: auto; min-width: 0; }
+.app-header__brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The "Saved" mark: always in the header, so it is plain that nothing needs saving by hand. */
+.save-mark {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  min-height: 36px; padding: 0 12px 0 10px; margin-right: var(--s1);
+  border: 2px solid rgba(255, 255, 255, .55); border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, .14); color: #fff;
+  font: 700 1rem/1 var(--font-body); cursor: pointer;
+  position: relative;
+}
+.save-mark::after { content: ""; position: absolute; inset: -8px -4px; } /* 48px finger target */
+.save-mark.needs-backup::before {
+  content: ""; position: absolute; top: -5px; right: -3px; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--marigold); border: 2px solid var(--leaf);
+}
+.save-mark.is-fresh { background: var(--marigold); border-color: var(--marigold); color: var(--ink); }
+.save-mark.is-failed { background: var(--tomato); border-color: #fff; color: #fff; padding-left: 12px; }
+.save-mark.is-failed svg { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .save-mark { transition: background-color .4s ease, border-color .4s ease, color .4s ease; }
+  .save-mark.is-fresh svg { animation: save-pop .45s ease; }
+}
+@keyframes save-pop { 0% { transform: scale(.4); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (max-width: 370px) { .app-header__brand { font-size: 1.3rem; } }
+
+.save-sheet__lead { display: flex; gap: var(--s3); align-items: flex-start; }
+.save-sheet__tick {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 50%; background: var(--leaf); color: #fff;
+}
+.save-sheet__tick.is-failed { background: var(--tomato); }
+.save-sheet__facts { margin: var(--s4) 0; padding: var(--s3) var(--s4); border-radius: var(--radius); background: #fff; }
+.save-sheet__facts p { margin: 0; }
+.save-sheet__facts p + p { margin-top: var(--s1); }
+.save-sheet .btn { width: 100%; margin-top: var(--s3); }
+
 .app-header__settings {
   display: grid; place-items: center;
   width: var(--tap); height: var(--tap);

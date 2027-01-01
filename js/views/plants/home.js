@@ -1,11 +1,17 @@
 // #/plants: the gardener's own plants, grouped by kind.
 
 import { h, plantIcon, parseISO, fmtDate, today } from '../../ui.js';
-import { CATEGORIES, resolvePlant } from '../../data/plants.js';
-import { bedName, live, plural, statusChip } from './shared.js';
+import { resolvePlant } from '../../data/plants.js';
+import { bedName, groupByCategory, live, plural, statusChip } from './shared.js';
+
+// The stage she last filtered by, kept while the app is open.
+let stage = 'all';
+
+const STAGES = [['growing', 'Growing'], ['started', 'Seeds started'], ['planned', 'Want to grow'], ['done', 'Finished']];
+const stageOf = ({ entry }) => (STAGES.some(([id]) => id === entry.status) ? entry.status : 'planned');
 
 export function renderHome(root, { store }) {
-  return live(root, store, (state) => {
+  return live(root, store, (state, redraw) => {
     const mine = state.myPlants
       .map((entry) => ({ entry, plant: resolvePlant(entry.plantId, state.customPlants) }))
       .filter((m) => m.plant);
@@ -23,18 +29,30 @@ export function renderHome(root, { store }) {
       ];
     }
 
-    const groups = [...CATEGORIES, { id: null, label: 'Other plants' }]
-      .map((c) => ({
-        label: c.label,
-        items: mine.filter(({ plant }) => (c.id ? plant.category === c.id : !CATEGORIES.some((x) => x.id === plant.category))),
-      }))
-      .filter((g) => g.items.length);
+    const stages = STAGES.filter(([id]) => mine.some((m) => stageOf(m) === id));
+    if (!stages.some(([id]) => id === stage)) stage = 'all';
+    const shown = stage === 'all' ? mine : mine.filter((m) => stageOf(m) === stage);
+    const filter = ([id, label]) => h('button', {
+      class: 'chip chip--toggle plants-toggle', type: 'button', id: `plants-stage-${id}`, 'aria-pressed': String(stage === id),
+      onclick: () => {
+        const scrolled = document.getElementById('plants-stages').scrollLeft;
+        stage = id;
+        redraw();
+        document.getElementById('plants-stages').scrollLeft = scrolled;
+        document.getElementById(`plants-stage-${id}`).focus({ preventScroll: true });
+      },
+    }, label);
+
+    const groups = groupByCategory(shown, ({ plant }) => plant.category);
 
     return [
       h('h1', { class: 'page-title' }, 'My plants'),
       h('p', { class: 'page-lede' }, `${plural(mine.length, 'plant')} on your list. Tap one to see how to look after it.`),
       h('a', { class: 'btn btn--primary btn--block', href: '#/plants/library' }, 'Add a plant'),
       calendarLink('When to sow and plant each one'),
+      stages.length > 1
+        ? h('div', { class: 'chip-row plants-chips plants-stages', id: 'plants-stages', role: 'group', 'aria-label': 'Show plants by stage' },
+          [['all', 'All'], ...stages].map(filter)) : null,
       groups.map((g) => h('section', { class: 'section' },
         h('h2', null, g.label),
         h('div', { class: 'plants-list' }, g.items.map((m) => marker(m, state))))),
@@ -44,9 +62,10 @@ export function renderHome(root, { store }) {
 
 function marker({ entry, plant }, state) {
   const where = bedName(state, entry.bedId) || 'No bed chosen yet';
-  const planted = entry.status === 'growing' && entry.plantedOn ? plantedText(parseISO(entry.plantedOn)) : null;
-  return h('a', {
-    class: `marker plants-marker${{ planned: ' marker--sun', done: ' plants-marker--done' }[entry.status] || ''}`,
+  const planted = entry.status === 'growing' && entry.plantedOn ? dateText('Planted', parseISO(entry.plantedOn))
+    : entry.status === 'started' && entry.startedOn ? dateText('Sown', parseISO(entry.startedOn)) : null;
+  const link = h('a', {
+    class: `marker plants-marker${{ planned: ' marker--sun', started: ' marker--water', done: ' plants-marker--done' }[entry.status] || ''}`,
     href: `#/plants/mine/${entry.uid}`,
   },
   plantIcon(plant.id, { size: 76, category: plant.category }),
@@ -57,10 +76,15 @@ function marker({ entry, plant }, state) {
       statusChip(entry.status),
       entry.qty > 1 ? h('span', { class: 'small muted' }, plural(entry.qty, 'plant')) : null,
       planted ? h('span', { class: 'small muted' }, planted) : null)));
+  // Where to put a plant she wants is the next thing to decide. This sits below because a link cannot hold a link.
+  if (entry.status !== 'planned' || bedName(state, entry.bedId)) return link;
+  return h('div', null, link, h('a', { class: 'plants-pick', href: `#/plants/mine/${entry.uid}/spot` },
+    h('span', null, 'Pick a spot', h('span', { class: 'visually-hidden' }, ` for ${plant.name}`)),
+    h('span', { class: 'plants-chevron', 'aria-hidden': 'true' })));
 }
 
-function plantedText(date) {
-  return date.getFullYear() === today().getFullYear() ? `Planted ${fmtDate(date)}` : `Planted in ${fmtDate(date, 'month')}`;
+function dateText(what, date) {
+  return date.getFullYear() === today().getFullYear() ? `${what} ${fmtDate(date)}` : `${what} in ${fmtDate(date, 'month')}`;
 }
 
 function calendarLink(detail) {

@@ -1,8 +1,8 @@
 // My plants tab: form controls and the "Add to my plants" and "Add your own plant" sheets.
 
-import { h, openSheet, toast, toISO, today } from '../../ui.js';
+import { addDays, h, mount, openSheet, toast, toISO, today } from '../../ui.js';
 import { CATEGORIES } from '../../data/plants.js';
-import { LIGHT_SHORT, STATUS_LABEL, bedFits, save } from './shared.js';
+import { LIGHT_SHORT, bedFits, canSettleIn, clashNotice, clashWords, save, stageOptions } from './shared.js';
 
 // ---------- Controls ----------
 
@@ -33,6 +33,49 @@ export function segmented(options, value, onChange) {
   }, label));
   return h('div', { class: 'segmented plants-segmented' }, buttons);
 }
+
+/** Answer buttons that wrap onto as many lines as they need. options: [[value, label]]. */
+export function choices(options, value, onChange) {
+  const buttons = options.map(([id, label]) => h('button', {
+    class: 'chip chip--toggle plants-choice', type: 'button', 'aria-pressed': String(id === value),
+    onclick: () => { pressOnly(buttons, options, id); onChange(id); },
+  }, label));
+  return h('div', { class: 'plants-choices' }, buttons);
+}
+
+/** A stacked list of answers, full width, each with an optional second line. options: [[value, label, hint]]. */
+export function stacked(options, value, onChange) {
+  const buttons = options.map(([id, label, hint]) => h('button', {
+    class: 'plants-option', type: 'button', 'aria-pressed': String(id === value),
+    onclick: () => { pressOnly(buttons, options, id); onChange(id); },
+  }, h('span', { class: 'plants-option__label' }, label), hint ? h('span', { class: 'plants-option__hint' }, hint) : null));
+  return h('div', { class: 'plants-options' }, buttons);
+}
+
+function pressOnly(buttons, options, id) {
+  buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === id)));
+}
+
+/** Light needs: any mix of the three, kept in order. */
+export function lightChoices(value, onChange) {
+  const ids = ['full', 'part', 'shade'];
+  let sun = value;
+  return h('div', { class: 'plants-choices' }, ids.map((id) => {
+    const btn = h('button', {
+      class: 'chip chip--toggle plants-choice', type: 'button', 'aria-pressed': String(sun.includes(id)),
+      onclick: () => {
+        sun = ids.filter((s) => (s === id) !== sun.includes(s));
+        btn.setAttribute('aria-pressed', String(sun.includes(id)));
+        onChange(sun);
+      },
+    }, LIGHT_SHORT[id]);
+    return btn;
+  }));
+}
+
+export const LIGHT_HINT = 'Check the plant label. Choose more than one if it is not fussy.';
+export const WATER_OPTIONS = [['low', 'A little'], ['medium', 'Medium'], ['high', 'A lot']];
+export const CATEGORY_OPTIONS = CATEGORIES.map((c) => [c.id, c.label]);
 
 export function stepper(value, onChange) {
   let n = value;
@@ -79,7 +122,11 @@ export function select(options, value, onChange) {
 
 /** Options for choosing a bed: best fit first, then "Decide later". */
 export function bedSelect(fits, value, onChange) {
-  const options = fits.map(({ bed, fit }) => [bed.id, fit ? `${bed.name} (${fit.label.toLowerCase()})` : bed.name]);
+  const options = fits.map(({ bed, fit, clashes }) => {
+    const verdict = clashes.length ? `not ideal: ${clashWords(clashes)}` : fit && fit.label.toLowerCase();
+    const extra = [bed.status === 'planned' ? 'planned' : null, verdict].filter(Boolean);
+    return [bed.id, extra.length ? `${bed.name} (${extra.join(', ')})` : bed.name];
+  });
   const known = fits.some(({ bed }) => bed.id === value);
   return select([['', 'Decide later'], ...options], known ? value : '', (id) => onChange(id || null));
 }
@@ -88,29 +135,47 @@ export function bedSelect(fits, value, onChange) {
 
 /** "Add to my plants" for a library plant or one of her own. */
 export function openAddSheet({ plant, store, onAdded }) {
-  const draft = { qty: 1, status: 'planned', plantedOn: null, bedId: null, notes: '' };
+  const draft = { qty: 1, status: 'planned', age: 'new', startedOn: null, plantedOn: null, bedId: null, notes: '' };
   const fits = bedFits(plant, store.getState());
 
   const planted = dateField('Date planted', null, (v) => { draft.plantedOn = v; });
-  planted.hidden = true;
+  const age = groupField('How long has it been there?', choices([['new', 'Planted this year'], ['year', 'A year or two'], ['long', 'Longer']], 'new', (v) => {
+    draft.age = v;
+    showDates();
+  }));
+  const sown = dateField('Date sown', null, (v) => { draft.startedOn = v; });
+  // An older plant is added without a date: she may well not know it.
+  const asksAge = canSettleIn(plant);
+  function showDates() {
+    const growing = draft.status === 'growing';
+    age.hidden = !growing || !asksAge;
+    planted.hidden = !growing || (asksAge && draft.age !== 'new');
+    sown.hidden = draft.status !== 'started';
+  }
+  showDates();
   const fitNote = h('p', { class: 'plants-fit-note', 'aria-live': 'polite' });
   fitNote.hidden = true;
+  const clash = h('div', { class: 'plants-clash-slot' });
 
   const content = h('form', { id: 'plants-add-form', onsubmit: submit },
-    groupField('How many', stepper(1, (n) => { draft.qty = n; })),
-    groupField('Is it planted yet?', segmented([['planned', 'Planned'], ['growing', 'Already growing']], 'planned', (v) => {
+    groupField('Where is it now?', stacked(stageOptions(plant).filter(([id]) => id !== 'done'), 'planned', (v) => {
       draft.status = v;
-      planted.hidden = v !== 'growing';
+      showDates();
     })),
+    sown,
+    age,
     planted,
+    groupField('How many', stepper(1, (n) => { draft.qty = n; })),
     fits.length
       ? field('Which bed', bedSelect(fits, '', (id) => {
         draft.bedId = id;
         const chosen = fits.find((f) => f.bed.id === id);
         fitNote.textContent = chosen ? chosen.note : '';
         fitNote.hidden = !fitNote.textContent;
+        mount(clash, clashNotice(plant, chosen && chosen.clashes));
       }), 'The best spots for this plant are listed first.')
       : h('p', { class: 'muted' }, 'You have not added any beds yet. You can choose a spot later.'),
+    clash,
     fitNote,
     field('Notes', textarea('', (v) => { draft.notes = v; }, 'Variety, color, where you bought it')));
 
@@ -122,10 +187,14 @@ export function openAddSheet({ plant, store, onAdded }) {
 
   function submit(e) {
     e.preventDefault();
+    const { age: howLong, ...values } = draft;
+    const older = draft.status === 'growing' && asksAge && howLong !== 'new' ? howLong : null;
     const entry = newEntry(store, plant.id, {
-      ...draft,
+      ...values,
+      ...(older === 'long' ? { established: true } : null),
       notes: draft.notes.trim(),
-      plantedOn: draft.status === 'growing' ? draft.plantedOn : null,
+      startedOn: draft.status === 'started' ? draft.startedOn : null,
+      plantedOn: older ? (older === 'year' ? aYearAgo() : null) : draft.status === 'growing' ? draft.plantedOn : null,
     });
     const ok = save(store, (s) => { s.myPlants.push(entry); });
     sheet.close();
@@ -134,69 +203,52 @@ export function openAddSheet({ plant, store, onAdded }) {
   }
 }
 
+/** The best guess for "a year or two" ago. */
+const aYearAgo = () => toISO(addDays(today(), -365));
+
 function newEntry(store, plantId, values = {}) {
   return {
-    uid: store.uid('mp'), plantId, bedId: null, status: 'planned', plantedOn: null, qty: 1, notes: '',
+    uid: store.uid('mp'), plantId, bedId: null, status: 'planned', startedOn: null, plantedOn: null, qty: 1, notes: '',
     addedOn: toISO(today()), ...values,
   };
 }
 
-/** Create a plant that is not in the library, or change one she made. */
-export function openCustomSheet({ store, name = '', existing = null, onSaved }) {
-  const draft = existing
-    ? { ...existing, sun: [...(existing.sun || [])] }
-    : { name, category: 'vegetable', sun: ['full'], water: 'medium', notes: '' };
+/** Create a plant that is not in the library. Only the basics: the rest is added on the plant's own page. */
+export function openCustomSheet({ store, name = '', onSaved }) {
+  const draft = { name, category: 'vegetable', sun: ['full'], water: 'medium', notes: '' };
 
   const error = h('span', { class: 'plants-error', id: 'plants-name-error', role: 'alert' });
   const nameInput = h('input', {
     class: 'input', type: 'text', value: draft.name, autocomplete: 'off', 'aria-describedby': 'plants-name-error',
     oninput: () => { draft.name = nameInput.value; error.textContent = ''; },
   });
-  const light = h('div', { class: 'row row--wrap' }, ['full', 'part', 'shade'].map((id) => {
-    const btn = h('button', {
-      class: 'chip chip--toggle plants-toggle', type: 'button', 'aria-pressed': String(draft.sun.includes(id)),
-      onclick: () => {
-        draft.sun = ['full', 'part', 'shade'].filter((s) => (s === id ? !draft.sun.includes(s) : draft.sun.includes(s)));
-        btn.setAttribute('aria-pressed', String(draft.sun.includes(id)));
-      },
-    }, LIGHT_SHORT[id]);
-    return btn;
-  }));
 
   const content = h('form', { id: 'plants-custom-form', novalidate: true, onsubmit: submit },
     field('Name', nameInput), error,
-    field('What kind of plant is it?', select(CATEGORIES.map((c) => [c.id, c.label]), draft.category, (v) => { draft.category = v; })),
-    groupField('How much light does it like?', light, 'Check the plant label. Choose more than one if it is not fussy.'),
-    groupField('How much water?', segmented([['low', 'A little'], ['medium', 'Medium'], ['high', 'A lot']], draft.water, (v) => { draft.water = v; })),
-    existing ? null : field('Notes', textarea('', (v) => { draft.notes = v; }, 'Anything from the label worth keeping')));
+    field('What type of plant is it?', select(CATEGORY_OPTIONS, draft.category, (v) => { draft.category = v; })),
+    groupField('How much light does it like?', lightChoices(draft.sun, (v) => { draft.sun = v; }), LIGHT_HINT),
+    groupField('How much water?', segmented(WATER_OPTIONS, draft.water, (v) => { draft.water = v; })),
+    field('Notes', textarea('', (v) => { draft.notes = v; }, 'Anything from the label worth keeping')),
+    h('p', { class: 'muted' }, 'Next, you can add planting dates and reminders.'));
 
   const sheet = openSheet({
-    title: existing ? 'Change plant details' : 'Add your own plant',
+    title: 'Add your own plant',
     content,
-    footer: h('button', { class: 'btn btn--primary', type: 'submit', form: 'plants-custom-form' }, existing ? 'Save changes' : 'Add to my plants'),
+    footer: h('button', { class: 'btn btn--primary', type: 'submit', form: 'plants-custom-form' }, 'Add to my plants'),
   });
 
   function submit(e) {
     e.preventDefault();
-    const clean = { ...draft, name: draft.name.trim(), notes: (draft.notes || '').trim() };
-    if (!clean.name) {
+    const plant = { id: store.uid('custom'), ...draft, name: draft.name.trim(), notes: draft.notes.trim() };
+    if (!plant.name) {
       error.textContent = 'Give the plant a name first.';
       nameInput.focus();
       return;
     }
-    let ok;
-    let entry = null;
-    if (existing) {
-      ok = save(store, (s) => { Object.assign(s.customPlants.find((p) => p.id === existing.id) || {}, clean); });
-    } else {
-      const plant = { id: store.uid('custom'), ...clean };
-      entry = newEntry(store, plant.id, { notes: clean.notes });
-      ok = save(store, (s) => { s.customPlants.push(plant); s.myPlants.push(entry); });
-    }
+    const entry = newEntry(store, plant.id, { notes: plant.notes });
+    const ok = save(store, (s) => { s.customPlants.push(plant); s.myPlants.push(entry); });
     sheet.close();
-    if (ok) toast(existing ? 'Changes saved' : 'Added to your plants');
-    if (onSaved) onSaved(entry);
+    if (ok) toast('Added to your plants');
+    onSaved(entry);
   }
 }
-
-export const STATUS_OPTIONS = Object.entries(STATUS_LABEL);

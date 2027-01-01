@@ -6,8 +6,26 @@ export const AREA = { front: 'Front yard', back: 'Backyard', side: 'Side' };
 export const DRAINAGE = { well: 'Drains well', average: 'Average', wet: 'Stays wet after rain' };
 export const SOIL = { clay: 'Heavy clay', loam: 'Loam', sandy: 'Sandy', 'raised-mix': 'Raised-bed mix', unknown: 'Not sure' };
 
-/** Two to four sentences about looking after the soil in this bed. */
+export const STATUS = { existing: 'Already there', planned: 'Planning to add' };
+
+/** Is this bed only an idea so far? Beds saved before there was a choice count as already there. */
+export const isPlanned = (bed) => bed.status === 'planned';
+
+const BEFORE_PLANTING = {
+  'in-ground': 'Before you plant, lift or smother the grass and pull out the roots of any weeds.',
+  raised: 'Before you plant, set the frame level and lay cardboard over the grass inside to smother it.',
+  container: 'Before you plant, set the pots where they will stay, because they get heavy once they are full.',
+};
+
+export const beforePlanting = (bed) => BEFORE_PLANTING[bed.kind] || BEFORE_PLANTING['in-ground'];
+
+/** Two to five sentences about looking after the soil in this bed. */
 export function soilTips(bed) {
+  const tips = tipsFor(bed);
+  return isPlanned(bed) ? [beforePlanting(bed), ...tips] : tips;
+}
+
+function tipsFor(bed) {
   const wet = bed.drainage === 'wet';
   if (bed.kind === 'container') {
     return [

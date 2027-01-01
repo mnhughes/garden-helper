@@ -26,7 +26,9 @@ index.html                 shell: header, <main id="view">, bottom tabs
 css/base.css               design tokens + shared components (read it before writing any CSS)
 css/views/<view>.css       one file per screen; every class prefixed with the view name (.week-, .yard- …)
 js/app.js                  hash router
-js/store.js                saved data (localStorage) with update/subscribe/backup
+js/store.js                saved data (localStorage) with update/subscribe/backup, getSaveStatus()
+js/save-mark.js            the "Saved" mark in the header and the sheet that says where the garden is kept
+js/backup.js               saveBackupFile() (share sheet or download), backupIsDue(state)
 js/ui.js                   h(), mount(), plantIcon(), openSheet(), confirmSheet(), toast(), date helpers
 js/location.js             place, zone, frost dates, coordinates
 js/data/plant-index.js     canonical list of plant ids, names, categories
@@ -38,6 +40,8 @@ js/engine/schedule.js      turns plants + frost dates into dated tasks
 js/engine/recommend.js     matches plants to beds
 js/engine/weather.js       National Weather Service forecast → frost and rain warnings
 js/engine/ics.js           tasks → calendar (.ics) text
+js/engine/companions.js    bad partners sharing a bed: clashesWith(), clashPairs(), clashSentence()
+js/engine/soil.js          soil test results → advice and per-plant soil notes
 js/views/<view>.js         week, plants, yard, guides, journal, settings
 icons/plants/<id>.svg      one cartoon icon per plant, plus _<category>.svg and _sprout.svg fallbacks
 scripts/                   Node scripts run by GitHub Actions (weekly email, frost alert, calendar feed)
@@ -67,30 +71,51 @@ with ordinary `<a href="#/…">` links.
 ```js
 {
   version: 1,
-  settings: { textSize: 'normal'|'large'|'larger', lastFrost: 'MM-DD'|null, firstFrost: 'MM-DD'|null, onboarded: boolean },
+  savedAt: ISO time|null,   // set by the store on every successful save
+  settings: {
+    textSize: 'normal'|'large'|'larger', lastFrost: 'MM-DD'|null, firstFrost: 'MM-DD'|null, onboarded: boolean,
+    yardHidden: [],         // things she took off the yard sketch: 'outbuilding', 'tree-0', 'tree-1' …
+    lastBackupAt: ISO time|null,   // when she last made a backup file
+  },
+  soilTest: null | { ph, texture, drainageTest, organic, phosphorus, potassium, source, testedOn, notes },   // whole yard; see js/engine/soil.js
 
   myPlants: [{
     uid,                    // store.uid('mp')
     plantId,                // library id, or a custom plant id ('custom-…')
     bedId: string|null,     // which bed it is in
-    status: 'planned'|'growing'|'done',
+    status: 'planned'|'started'|'growing'|'done',
+                            // "Want to grow" | "Seeds started indoors" | "Growing in the garden" | "Finished for the year"
+    startedOn: 'YYYY-MM-DD'|null,   // when seeds were sown indoors (optional)
     plantedOn: 'YYYY-MM-DD'|null,
+    established: true,      // optional: she says it has been in the ground two years or more. Also true by itself
+                            // once plantedOn is over two years ago (isEstablished in the schedule engine)
     qty: number,            // how many (default 1)
     notes: string,
+    extraCare: [reminder],  // optional: her own reminders for this one plant (see below)
     addedOn: 'YYYY-MM-DD',
   }],
 
-  customPlants: [{ id: 'custom-…', name, category, sun: ['full'|'part'|'shade'], water: 'low'|'medium'|'high', notes }],
+  customPlants: [{
+    id: 'custom-…', name, category,                       // required; everything else is optional
+    sun: ['full'|'part'|'shade'], water: 'low'|'medium'|'high', notes,
+    // The rest mirror the library's fields, and are left out until she fills them in:
+    lifecycle: 'annual'|'perennial', frost: 'tender'|'half-hardy'|'hardy', drainage: 'well'|'average'|'wet-ok',
+    container: boolean, spacingIn: number, heightIn: [min, max], soil: { likes }, tips: [string],
+    timing: { transplant | fallPlant | directSow: [a, b], startIndoors?: [a, b] },   // one planting window
+    care: [reminder],
+  }],
 
   beds: [{
     id,                     // store.uid('bed')
     name,                   // "Tomato bed", "Front porch pots"
+    status: 'existing'|'planned',   // a bed she has, or one she is planning. Missing means 'existing'
     area: 'front'|'back'|'side',
     kind: 'in-ground'|'raised'|'container',
     x, y, w, h,             // position and size on the yard map, in map units (see Yard map)
     sun: 'full'|'part'|'shade',
     drainage: 'well'|'average'|'wet',
     soil: 'clay'|'loam'|'sandy'|'raised-mix'|'unknown',
+    soilTest: null | { … },  // this bed's own soil test, same shape as the whole-yard one
     notes: string,
   }],
 
@@ -106,15 +131,27 @@ with ordinary `<a href="#/…">` links.
 
 Change data only like this: `store.update((s) => { s.beds.push(bed); })`.
 
+A `reminder` is a care job (see Plant details) that always uses the months form of `when`, plus the day it was written:
+`{ id: 'r-…', title, detail, type: 'water'|'feed'|'prune'|'harvest'|'protect'|'plan', when: { months, every }, addedOn: 'YYYY-MM-DD' }`.
+`plan` is "Other". When a monthly or one-time reminder is written after that month's turn has passed, the engine moves
+that turn to `addedOn`. Reminders in `extraCare` come up at any stage but finished, with `own-<id>` as the job id in
+their task keys. `care` on a custom plant follows the same rules as a library plant's.
+
+`timing` on a custom plant is in weeks from the frost dates like the library's, but may hold fractions (4.71) because
+`js/views/plants/planting.js` works it out from the dates she picks. Ticking off a sowing or planting job moves a
+plant on a stage (`advanceStage` in the schedule engine). `#/plants/mine/<uid>/spot` opens a plant at "Where should it go?".
+
 ## Plant details (`js/data/plants/<category>.js`)
 
-Each file exports one array (`VEGETABLES`, `HERBS`, `FRUIT`, `ANNUALS`, `PERENNIALS`, `BULBS`, `SHRUBS`) of
+Each file exports one array (`VEGETABLES`, `HERBS`, `FRUIT`, `ANNUALS`, `PERENNIALS`, `BULBS`, `SHRUBS`, `TREES`) of
 objects in this shape. `id`, `name` and `category` must match `plant-index.js` exactly. All advice is for
 zone 6a in west-central Indiana, written in plain, friendly language for a home gardener.
 
 ```js
 {
   id: 'tomato', name: 'Tomato', category: 'vegetable',
+  plural: 'tomatoes',                // optional: the name as it reads mid-sentence for several plants ("Water your tomatoes").
+                                     // Give it whenever adding s to the lower-cased name would read wrong: 'okra', 'Swiss chard', 'apple trees'.
   lifecycle: 'annual',               // 'annual' | 'biennial' | 'perennial' (how it behaves in zone 6a)
   blurb: 'One friendly sentence about why you would grow it.',
   sun: ['full'],                     // acceptable light, best first: 'full' (6+ h) | 'part' (3 to 6 h) | 'shade' (under 3 h)
@@ -254,9 +291,40 @@ export function tasksToICS(tasks, { name = 'Garden Helper' } = {})
 
 ## Yard map
 
-The map is an SVG with `viewBox="0 0 560 270"`, north at the top, one unit ≈ one foot is close enough.
-The front of the house faces **west** (left); the street runs along the west edge. Fixed features, as
-rectangles `x, y, w, h` unless noted:
+The map is an SVG drawn from one set of map units, `560 x 270`, north at the top; one unit ≈ one foot is close enough.
+Everything saved or calculated (beds, `YARD`, `SUN_ZONES`, `guessSun`, `guessArea`) uses these north-up units.
+
+**Two ways to draw it.** With 620px or more of room the map is drawn north-up. On anything narrower it is turned a
+quarter turn so the whole yard fits a phone: the street along the bottom, the house in the middle, the backyard and
+garage at the top (east is up, north is to the left, south is to the right). Only the drawing and the pointer math
+change. `js/views/yard/geometry.js` owns the turn: `isPortrait(width)`, `mapToScreen`, `screenToMap`,
+`screenDeltaToMap`, `moveOnScreen`, `resizeOnScreen`, `gripCorner` and `resizeToCorner`. Do not swap x and y anywhere
+else. Lettering is never turned with the drawing (except "Street" in the north-up map), and the compass always points
+to true north. The map opens fitted, with the whole yard in view; zooming scrolls inside the frame.
+
+**Where beds can go.** Anywhere on the lot except the street, the house, the garage and the small outbuilding. The
+patio is drawn over the east end of the house and is open to pots. Beds with `status: 'planned'` are drawn lighter with
+a dashed outline; a missing status counts as `'existing'` (`isPlanned` in `js/views/yard/words.js`).
+
+**Things she can take off.** The small outbuilding and the trees came from an old photo, so tapping one offers to take
+it off the map. `state.settings.yardHidden` holds the ids (`REMOVABLE` in `geometry.js`; read it with
+`hiddenThings(state)`). Pass that list as the optional last argument of `guessSun`, `moveRect`, `resizeRect`, `findSpot`
+and friends: a hidden outbuilding does not block beds and a hidden tree casts no shade. Putting things back leaves every
+bed where it is, even one that now overlaps. `state.settings.yardHintSeen` hides the one-time hint under the map.
+
+**Soil tests.** `#/yard/soil` ("My soil") saves `state.soilTest`; a bed can carry its own in `bed.soilTest`.
+`js/engine/soil.js` does the thinking: `effectiveSoil(bed, state)` merges the two (the bed's own results first) and
+leaves the yard's test out of pots and raised beds of bagged mix; `soilAdvice`, `phFit`, `plantSoilNote` and
+`soilSummary` put it in words. `bedContext` passes the result to the scoring. Advice never gives amounts of lime,
+sulfur or fertilizer: it points to the lab report or the label.
+
+**Trees in suggestions.** A bed in the ground can be any size and simply marks the spot for a tree. Trees and fruit
+trees are never suggested for pots or raised beds, nor for a spot closer to the house or garage than half the tree's
+spread (more for big shade trees). The "All" list only includes them, two at most, when a bed is at least 24 units on
+its short side; otherwise they appear under the "Fruit" and "Shrubs and trees" chips.
+
+The front of the house faces **west**; the street runs along the west edge. Fixed features, as rectangles
+`x, y, w, h` in north-up map units unless noted:
 
 - Street: `0, 0, 14, 270`. Public sidewalk: `42, 0, 12, 270`.
 - House: `118, 76, 268, 122`. Front door on the west wall.

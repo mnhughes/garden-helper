@@ -32,7 +32,7 @@ const CONTENT = [
       },
       {
         heading: 'The drainage test',
-        body: ['This shows whether roots will sit in water after rain. Do it when the ground is damp but not soaked.'],
+        body: ['This shows whether roots will sit in water after rain. Do it when the ground is damp but not soaked.', 'Write down what you find on the My soil page in the Yard tab, and the advice will fit your yard.'],
         steps: [
           'Dig a hole about 12 inches deep and 6 to 12 inches wide. Roughen the sides with a fork so they are not smooth.',
           'Fill it with water and let it drain completely. This wets the soil around it. In heavy clay, leave it overnight.',
@@ -91,6 +91,7 @@ const CONTENT = [
           'Phosphorus (P) helps roots, flowers and seeds. Established gardens often have enough already, and the extra can wash into streams.',
           'Potassium (K) keeps plants sturdy and helps them cope with dry spells and cold.',
           'Organic matter is the rotted plant material in your soil. More is usually better for clay, and compost is how you raise it.',
+          'Copy your results onto the My soil page in the Yard tab, and the advice will fit your yard.',
         ],
         tips: [
           'Do not spread lime just because a neighbor does. It raises the pH, and many gardens here do not need it.',

@@ -8,6 +8,7 @@ import * as yard from './views/yard.js';
 import * as guides from './views/guides.js';
 import * as journal from './views/journal.js';
 import * as settings from './views/settings.js';
+import { startSaveMark } from './save-mark.js';
 
 const VIEWS = { week, plants, yard, guides, journal, settings };
 const DEFAULT_VIEW = 'week';
@@ -52,6 +53,7 @@ function applyTextSize() {
   document.documentElement.style.setProperty('--text-scale', scale);
 }
 
+startSaveMark();
 store.subscribe(applyTextSize);
 applyTextSize();
 window.addEventListener('hashchange', show);

@@ -2,12 +2,15 @@
 
 import { h, openSheet, confirmSheet, toast } from '../../ui.js';
 import { guessSun } from '../../engine/recommend.js';
-import { guessArea } from './geometry.js';
-import { SUN, KIND, AREA, DRAINAGE, SOIL } from './words.js';
+import { effectiveSoil, testToSave } from '../../engine/soil.js';
+import { guessArea, hiddenThings, onPatio } from './geometry.js';
+import { soilForm } from './soil-form.js';
+import { SUN, KIND, AREA, DRAINAGE, SOIL, STATUS, isPlanned } from './words.js';
 
 const pairs = (words) => Object.entries(words).map(([value, label]) => ({ value, label }));
 const SUN_HOURS = { full: '6 or more hours', part: '3 to 6 hours', shade: 'Under 3 hours' };
 
+/** A row of choices. Call .show(value) on the result to move the highlight. */
 function segmented({ label, hint, options, value, onPick }) {
   const id = `yard-${label.toLowerCase().replace(/\W+/g, '-')}`;
   const buttons = options.map((o) => h('button', {
@@ -18,26 +21,31 @@ function segmented({ label, hint, options, value, onPick }) {
       onPick(o.value);
     },
   }, o.label, o.small && h('span', { class: 'yard-seg__small' }, o.small)));
-  return h('div', { class: 'field', role: 'group', 'aria-labelledby': id },
+  const el = h('div', { class: 'field', role: 'group', 'aria-labelledby': id },
     h('span', { class: 'field__label', id }, label),
     hint && h('span', { class: 'field__hint' }, hint),
     h('div', { class: 'segmented yard-seg' }, buttons));
+  el.show = (v) => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i].value === v)));
+  return el;
 }
 
-/** Details a brand-new bed starts with, guessed from where it sits. */
-export function newBedDefaults(rect) {
-  return {
-    ...rect, name: '', area: guessArea(rect), kind: 'in-ground', sun: guessSun(rect.x, rect.y, rect.w, rect.h),
-    drainage: 'average', soil: 'unknown', notes: '',
+/** Details a brand-new bed starts with, guessed from where it sits and from her soil test. */
+export function newBedDefaults(rect, state) {
+  const bed = {
+    ...rect, name: '', status: 'existing', area: guessArea(rect), kind: onPatio(rect) ? 'container' : 'in-ground',
+    sun: guessSun(rect.x, rect.y, rect.w, rect.h, hiddenThings(state)), drainage: 'average', soil: 'unknown', notes: '',
   };
+  const { soil, drainage } = effectiveSoil(bed, state);
+  return { ...bed, soil, drainage };
 }
 
 /**
- * @param {{ bed: object, isNew: boolean, onSave(values), onMove?(values), onDelete?(values), onDismiss?(), onOpenPage?() }} opts
+ * @param {{ bed: object, isNew: boolean, state: object, focus?: 'name'|'soil', onSave(values), onMove?(values), onDelete?(values), onDismiss?(), onOpenPage?() }} opts
+ * state: store.getState(). focus: go straight to the name, or open the soil test.
  * onDismiss runs when the sheet is closed without choosing anything.
  */
-export function openBedSheet({ bed, isNew, onSave, onMove, onDelete, onDismiss, onOpenPage }) {
-  const values = { ...bed };
+export function openBedSheet({ bed, isNew, state, focus, onSave, onMove, onDelete, onDismiss, onOpenPage }) {
+  const values = { ...bed, status: isPlanned(bed) ? 'planned' : 'existing' };
   let handled = false;
   const finish = (fn) => () => {
     handled = true;
@@ -45,31 +53,61 @@ export function openBedSheet({ bed, isNew, onSave, onMove, onDelete, onDismiss, 
     fn({ ...values, name: values.name.trim(), notes: values.notes.trim() });
   };
 
-  const guess = guessSun(bed.x, bed.y, bed.w, bed.h);
+  const guess = guessSun(bed.x, bed.y, bed.w, bed.h, hiddenThings(state));
   const sunHint = guess === values.sun
     ? 'Our guess from where it sits. Change it if you know better.'
     : `From where it sits, our guess would be ${SUN[guess].toLowerCase()}. You know best.`;
+
+  const nameInput = h('input', { class: 'input', type: 'text', maxlength: 40, value: values.name, autocomplete: 'off', oninput() { values.name = this.value; } });
+
+  // A new bed in the ground starts with what the yard's soil test says. That only makes sense in the ground,
+  // so follow the kind of bed until she answers for herself.
+  const fromTest = isNew && values.kind === 'in-ground' && (values.soil !== 'unknown' || values.drainage !== 'average')
+    ? { soil: values.soil, drainage: values.drainage } : null;
+  const chosen = { soil: false, drainage: false };
+  const followKind = () => {
+    if (!fromTest) return;
+    const inGround = values.kind === 'in-ground';
+    if (!chosen.soil) { values.soil = inGround ? fromTest.soil : 'unknown'; soilSelect.value = values.soil; }
+    if (!chosen.drainage) { values.drainage = inGround ? fromTest.drainage : 'average'; drainage.show(values.drainage); }
+  };
+  const drainage = segmented({
+    label: 'After a heavy rain, the soil', options: pairs(DRAINAGE), value: values.drainage,
+    onPick: (v) => { values.drainage = v; chosen.drainage = true; },
+  });
+  const soilSelect = h('select', { class: 'select', onchange() { values.soil = this.value; chosen.soil = true; } },
+    pairs(SOIL).map((o) => h('option', { value: o.value, selected: o.value === values.soil }, o.label)));
+
+  const ownSoil = h('details', { class: 'yard-ownsoil', open: focus === 'soil' },
+    h('summary', null, 'This bed has its own soil test'),
+    h('p', { class: 'muted' }, 'Fill this in if you tested this bed by itself. Anything you skip comes from My soil, for beds in the ground.'),
+    soilForm({ value: bed.soilTest, onChange(test) { values.soilTest = testToSave(test); } }));
 
   const sheet = openSheet({
     title: isNew ? 'About this bed' : 'Bed details',
     content: [
       onOpenPage && h('button', { class: 'btn btn--block yard-sheet__open', type: 'button', onclick: finish(onOpenPage) }, 'See plants for this bed'),
       h('label', { class: 'field' },
-        h('span', { class: 'field__label' }, 'Name'),
-        h('input', { class: 'input', type: 'text', maxlength: 40, placeholder: 'Tomato bed', value: values.name, autocomplete: 'off', oninput() { values.name = this.value; } })),
+        h('span', { class: 'field__label' }, 'Name this bed'),
+        h('span', { class: 'field__hint' }, 'For example Tomato bed or Front porch pots. You can change it any time.'),
+        nameInput),
+      segmented({
+        label: 'Is this bed already in your yard?', options: pairs(STATUS), value: values.status,
+        onPick: (v) => { values.status = v; },
+      }),
       segmented({
         label: 'How much sun does it get?', hint: sunHint, value: values.sun,
         options: pairs(SUN).map((o) => ({ ...o, small: SUN_HOURS[o.value] })),
         onPick: (v) => { values.sun = v; },
       }),
-      segmented({ label: 'What kind of bed is it?', options: pairs(KIND), value: values.kind, onPick: (v) => { values.kind = v; } }),
+      segmented({ label: 'What kind of bed is it?', options: pairs(KIND), value: values.kind, onPick: (v) => { values.kind = v; followKind(); } }),
       segmented({ label: 'Where is it?', options: pairs(AREA), value: values.area, onPick: (v) => { values.area = v; } }),
-      segmented({ label: 'After a heavy rain, the soil', options: pairs(DRAINAGE), value: values.drainage, onPick: (v) => { values.drainage = v; } }),
+      drainage,
       h('label', { class: 'field' },
         h('span', { class: 'field__label' }, 'Soil'),
-        h('span', { class: 'field__hint' }, 'Most yards around here have heavy clay.'),
-        h('select', { class: 'select', onchange() { values.soil = this.value; } },
-          pairs(SOIL).map((o) => h('option', { value: o.value, selected: o.value === values.soil }, o.label)))),
+        h('span', { class: 'field__hint' }, fromTest ? 'Filled in from your soil test. Change it if this bed is different.' : 'Most yards around here have heavy clay.'),
+        soilSelect),
+      ownSoil,
       h('label', { class: 'field' },
         h('span', { class: 'field__label' }, 'Notes'),
         (() => {
@@ -84,6 +122,8 @@ export function openBedSheet({ bed, isNew, onSave, onMove, onDelete, onDismiss, 
     footer: h('button', { class: 'btn btn--primary', type: 'button', onclick: finish(onSave) }, 'Save bed'),
     onClose: () => { if (!handled && onDismiss) onDismiss(); },
   });
+  if (focus === 'name') { nameInput.focus(); nameInput.select(); }
+  if (focus === 'soil') ownSoil.scrollIntoView();
   return sheet;
 }
 
@@ -112,7 +152,8 @@ export function saveDetails(store, id, values) {
   store.update((st) => {
     const saved = st.beds.find((b) => b.id === id);
     if (!saved) return;
-    for (const key of ['area', 'kind', 'sun', 'drainage', 'soil', 'notes']) saved[key] = values[key];
+    for (const key of ['status', 'area', 'kind', 'sun', 'drainage', 'soil', 'notes']) saved[key] = values[key];
+    saved.soilTest = values.soilTest || null;
     if (values.name) saved.name = values.name;
   });
 }

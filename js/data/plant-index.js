@@ -10,10 +10,11 @@ export const CATEGORIES = [
   { id: 'perennial', label: 'Perennials', file: 'perennials.js' },
   { id: 'bulb', label: 'Bulbs', file: 'bulbs.js' },
   { id: 'shrub', label: 'Shrubs and vines', file: 'shrubs.js' },
+  { id: 'tree', label: 'Trees', file: 'trees.js' },
 ];
 
 export const PLANT_INDEX = [
-  // Vegetables (20)
+  // Vegetables
   { id: 'tomato', name: 'Tomato', category: 'vegetable' },
   { id: 'pepper', name: 'Pepper', category: 'vegetable' },
   { id: 'cucumber', name: 'Cucumber', category: 'vegetable' },
@@ -34,8 +35,18 @@ export const PLANT_INDEX = [
   { id: 'broccoli', name: 'Broccoli', category: 'vegetable' },
   { id: 'cabbage', name: 'Cabbage', category: 'vegetable' },
   { id: 'eggplant', name: 'Eggplant', category: 'vegetable' },
+  { id: 'cantaloupe', name: 'Cantaloupe', category: 'vegetable' },
+  { id: 'watermelon', name: 'Watermelon', category: 'vegetable' },
+  { id: 'sweet-potato', name: 'Sweet potato', category: 'vegetable' },
+  { id: 'asparagus', name: 'Asparagus', category: 'vegetable' },
+  { id: 'rhubarb', name: 'Rhubarb', category: 'vegetable' },
+  { id: 'brussels-sprouts', name: 'Brussels sprouts', category: 'vegetable' },
+  { id: 'cauliflower', name: 'Cauliflower', category: 'vegetable' },
+  { id: 'swiss-chard', name: 'Swiss chard', category: 'vegetable' },
+  { id: 'winter-squash', name: 'Winter squash', category: 'vegetable' },
+  { id: 'okra', name: 'Okra', category: 'vegetable' },
 
-  // Herbs (10)
+  // Herbs
   { id: 'basil', name: 'Basil', category: 'herb' },
   { id: 'parsley', name: 'Parsley', category: 'herb' },
   { id: 'cilantro', name: 'Cilantro', category: 'herb' },
@@ -47,12 +58,17 @@ export const PLANT_INDEX = [
   { id: 'rosemary', name: 'Rosemary', category: 'herb' },
   { id: 'sage', name: 'Sage', category: 'herb' },
 
-  // Fruit (3)
+  // Fruit
   { id: 'strawberry', name: 'Strawberry', category: 'fruit' },
   { id: 'raspberry', name: 'Raspberry', category: 'fruit' },
   { id: 'blueberry', name: 'Blueberry', category: 'fruit' },
+  { id: 'grape', name: 'Grape', category: 'fruit' },
+  { id: 'apple', name: 'Apple tree', category: 'fruit' },
+  { id: 'peach', name: 'Peach tree', category: 'fruit' },
+  { id: 'cherry', name: 'Cherry tree', category: 'fruit' },
+  { id: 'pear', name: 'Pear tree', category: 'fruit' },
 
-  // Annual flowers (10)
+  // Annual flowers
   { id: 'marigold', name: 'Marigold', category: 'annual' },
   { id: 'zinnia', name: 'Zinnia', category: 'annual' },
   { id: 'petunia', name: 'Petunia', category: 'annual' },
@@ -63,8 +79,11 @@ export const PLANT_INDEX = [
   { id: 'begonia', name: 'Begonia', category: 'annual' },
   { id: 'nasturtium', name: 'Nasturtium', category: 'annual' },
   { id: 'pansy', name: 'Pansy', category: 'annual' },
+  { id: 'snapdragon', name: 'Snapdragon', category: 'annual' },
+  { id: 'coleus', name: 'Coleus', category: 'annual' },
+  { id: 'alyssum', name: 'Sweet alyssum', category: 'annual' },
 
-  // Perennials (13)
+  // Perennials
   { id: 'coneflower', name: 'Purple coneflower', category: 'perennial' },
   { id: 'black-eyed-susan', name: 'Black-eyed Susan', category: 'perennial' },
   { id: 'daylily', name: 'Daylily', category: 'perennial' },
@@ -78,16 +97,26 @@ export const PLANT_INDEX = [
   { id: 'lavender', name: 'Lavender', category: 'perennial' },
   { id: 'butterfly-weed', name: 'Butterfly weed', category: 'perennial' },
   { id: 'bearded-iris', name: 'Bearded iris', category: 'perennial' },
+  { id: 'salvia', name: 'Salvia', category: 'perennial' },
+  { id: 'astilbe', name: 'Astilbe', category: 'perennial' },
+  { id: 'columbine', name: 'Columbine', category: 'perennial' },
+  { id: 'mum', name: 'Garden mum', category: 'perennial' },
+  { id: 'bleeding-heart', name: 'Bleeding heart', category: 'perennial' },
+  { id: 'shasta-daisy', name: 'Shasta daisy', category: 'perennial' },
+  { id: 'coreopsis', name: 'Coreopsis', category: 'perennial' },
+  { id: 'catmint', name: 'Catmint', category: 'perennial' },
 
-  // Bulbs (6)
+  // Bulbs
   { id: 'tulip', name: 'Tulip', category: 'bulb' },
   { id: 'daffodil', name: 'Daffodil', category: 'bulb' },
   { id: 'crocus', name: 'Crocus', category: 'bulb' },
   { id: 'hyacinth', name: 'Hyacinth', category: 'bulb' },
   { id: 'allium', name: 'Allium', category: 'bulb' },
   { id: 'dahlia', name: 'Dahlia', category: 'bulb' },
+  { id: 'gladiolus', name: 'Gladiolus', category: 'bulb' },
+  { id: 'lily', name: 'Lily', category: 'bulb' },
 
-  // Shrubs and vines (7)
+  // Shrubs and vines
   { id: 'hydrangea-bigleaf', name: 'Bigleaf hydrangea', category: 'shrub' },
   { id: 'hydrangea-panicle', name: 'Panicle hydrangea', category: 'shrub' },
   { id: 'rose', name: 'Rose', category: 'shrub' },
@@ -95,4 +124,20 @@ export const PLANT_INDEX = [
   { id: 'boxwood', name: 'Boxwood', category: 'shrub' },
   { id: 'azalea', name: 'Azalea', category: 'shrub' },
   { id: 'clematis', name: 'Clematis', category: 'shrub' },
+  { id: 'forsythia', name: 'Forsythia', category: 'shrub' },
+  { id: 'spirea', name: 'Spirea', category: 'shrub' },
+  { id: 'butterfly-bush', name: 'Butterfly bush', category: 'shrub' },
+  { id: 'viburnum', name: 'Viburnum', category: 'shrub' },
+
+  // Trees
+  { id: 'redbud', name: 'Eastern redbud', category: 'tree' },
+  { id: 'dogwood', name: 'Flowering dogwood', category: 'tree' },
+  { id: 'serviceberry', name: 'Serviceberry', category: 'tree' },
+  { id: 'crabapple', name: 'Flowering crabapple', category: 'tree' },
+  { id: 'magnolia', name: 'Magnolia', category: 'tree' },
+  { id: 'japanese-maple', name: 'Japanese maple', category: 'tree' },
+  { id: 'red-maple', name: 'Red maple', category: 'tree' },
+  { id: 'oak', name: 'Oak', category: 'tree' },
+  { id: 'river-birch', name: 'River birch', category: 'tree' },
+  { id: 'arborvitae', name: 'Arborvitae', category: 'tree' },
 ];
