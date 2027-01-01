@@ -564,7 +564,9 @@ export function tasksBetween({ start, end, state, includeSeasonal = true, lookup
     }
 
     const days = plant.timing?.daysToHarvest;
-    if (rules.growing && rules.plantedOn && Array.isArray(days) && days.length && days.every(Number.isFinite)
+    // Plants with their own picking job in `care` already remind her to harvest, so they skip the day count.
+    const hasPickingJob = (plant.care || []).some((job) => job.type === 'harvest');
+    if (rules.growing && rules.plantedOn && !hasPickingJob && Array.isArray(days) && days.length && days.every(Number.isFinite)
       && days[0] <= MAX_HARVEST_DAYS) {
       add({
         jobId: 'check-harvest',

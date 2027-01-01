@@ -44,6 +44,7 @@ export function render(root, ctx) {
   let doneOpen = false;
   const pestsOpen = new Map(); // which pests she has opened or closed
   let showAllComing = false;
+  let showAllPests = false;
   let sheet = null;
   let forecast = null;
   const icons = new Map(); // reuse loaded icons so a redraw does not make them blink
@@ -138,6 +139,9 @@ export function render(root, ctx) {
       h('div', { class: 'week-welcome__buttons' },
         h('a', { class: 'btn btn--primary', href: '#/plants/library' }, 'Add your plants'),
         h('a', { class: 'btn', href: '#/yard' }, 'Mark your garden beds')),
+      !isHomeScreenApp() && h('p', { class: 'small week-welcome__tip' },
+        'On an iPhone, put Garden Helper on your home screen before you add anything, because the home screen app keeps its own copy of your garden. ',
+        h('a', { href: '#/settings' }, 'Settings shows how.')),
     ));
   }
 
@@ -147,7 +151,9 @@ export function render(root, ctx) {
 
   // ---------- To do this week ----------
 
-  function drawTasks({ open, done, coming }, state) {
+  function drawTasks({ open: openTasks, done: doneTasks, coming }, state) {
+    const open = groupTasks(openTasks, state);
+    const done = groupTasks(doneTasks, state);
     const first = open.filter((t) => t.priority === 1);
     const rest = open.filter((t) => t.priority !== 1);
     const grouped = open.length > GROUP_WHEN_MORE_THAN && first.length > 0 && rest.length > 0;
@@ -161,7 +167,7 @@ export function render(root, ctx) {
           h('h3', { class: 'week-group' }, 'When you have time'), markerList(rest, state),
         ]
         : open.length > 0 && markerList(open, state),
-      done.length > 0 && doneGroup(done, state),
+      done.length > 0 && doneGroup(done, doneTasks.length, state),
     );
   }
 
@@ -171,9 +177,9 @@ export function render(root, ctx) {
       hasComing && h('p', null, 'Look under ', h('strong', null, 'Coming up'), ' to see what is next.'));
   }
 
-  function doneGroup(done, state) {
+  function doneGroup(done, count, state) {
     const details = h('details', { class: 'week-done', open: doneOpen },
-      h('summary', null, `Done this week (${done.length})`),
+      h('summary', null, `Done this week (${count})`),
       markerList(done, state));
     details.addEventListener('toggle', () => { doneOpen = details.open; });
     return details;
@@ -184,6 +190,7 @@ export function render(root, ctx) {
   }
 
   function marker(task, state) {
+    if (task.members) return groupMarker(task, state);
     const isDone = Boolean(state.tasks.done[task.key]);
     const bed = bedName(task, state);
     const due = isDone ? null : doBy(task, day);
@@ -203,6 +210,69 @@ export function render(root, ctx) {
           onclick: () => setDone(task, !isDone),
         }, checkSvg())),
     );
+  }
+
+  /** Several jobs of the same kind (watering, picking) shown as one marker, so a summer week stays a short list. */
+  function groupMarker(group, state) {
+    const allDone = group.members.every((t) => state.tasks.done[t.key]);
+    return h('div', { class: `marker ${markerColour(group.type)} ${allDone ? 'marker--done' : ''}` },
+      cachedIcon(group, state),
+      h('div', { class: 'marker__body' },
+        h('h3', { class: 'marker__title' },
+          h('button', { class: 'week-open', type: 'button', onclick: () => openGroup(group) }, group.title)),
+        h('p', { class: 'marker__detail week-clamp' }, group.detail),
+        h('p', { class: 'week-meta' }, h('span', { class: 'week-bed' }, 'Tap the name to see each one'))),
+      h('div', { class: 'marker__action week-check' },
+        h('button', {
+          class: 'check', type: 'button', 'aria-pressed': String(allDone),
+          'aria-label': `Mark all done: ${group.title}`,
+          onclick: () => setManyDone(group.members, !allDone),
+        }, checkSvg())),
+    );
+  }
+
+  function setManyDone(tasks, done) {
+    store.update((s) => {
+      for (const task of tasks) {
+        if (done) s.tasks.done[task.key] = toISO(today());
+        else delete s.tasks.done[task.key];
+      }
+    });
+    toast(done ? 'Marked done' : 'Back on your list');
+    refocus();
+  }
+
+  /** The jobs inside a group, each with its own advice and its own check button. */
+  function openGroup(group) {
+    const state = store.getState();
+    const rows = group.members.map((task) => {
+      const check = h('button', {
+        class: 'check', type: 'button', 'aria-pressed': String(Boolean(state.tasks.done[task.key])),
+        'aria-label': `Mark done: ${task.title}`,
+      }, checkSvg());
+      check.addEventListener('click', () => {
+        const nowDone = check.getAttribute('aria-pressed') !== 'true';
+        check.setAttribute('aria-pressed', String(nowDone));
+        store.update((s) => {
+          if (nowDone) s.tasks.done[task.key] = toISO(today());
+          else delete s.tasks.done[task.key];
+        });
+      });
+      const bed = bedName(task, state);
+      return h('li', { class: 'week-group-row' },
+        taskIcon(task, state, 44),
+        h('div', { class: 'week-group-row__body' },
+          h('h3', null, task.title),
+          task.detail && h('p', null, task.detail),
+          bed && h('p', { class: 'week-bed' }, `In ${bed}`)),
+        check);
+    });
+    sheet = openSheet({
+      title: group.title,
+      content: h('ul', { class: 'week-group-list' }, rows),
+      footer: h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { sheet.close(); setManyDone(group.members, true); } }, 'Mark all done'),
+      onClose: () => { sheet = null; },
+    });
   }
 
   function cachedIcon(task, state) {
@@ -313,7 +383,7 @@ export function render(root, ctx) {
     pestsBox.hidden = rows.length === 0;
     mount(pestsBox, rows.length > 0 && [
       h('h2', { id: 'week-pests-title' }, 'Pests to watch this month'),
-      h('ul', { class: 'card week-rows' }, rows.map(({ plant, pest }) => {
+      h('ul', { class: 'card week-rows' }, (showAllPests ? rows : rows.slice(0, PESTS_LIMIT)).map(({ plant, pest }) => {
         const id = `${plant.id}|${pest.name}`;
         const details = h('details', { class: 'week-pest', open: pestsOpen.has(id) ? pestsOpen.get(id) : rows.length <= PESTS_SHOWN_IN_FULL },
           h('summary', { class: 'week-row' },
@@ -328,6 +398,10 @@ export function render(root, ctx) {
         details.addEventListener('toggle', () => pestsOpen.set(id, details.open));
         return h('li', null, details);
       })),
+      rows.length > PESTS_LIMIT && h('button', {
+        class: 'btn btn--quiet week-toggle', type: 'button', 'aria-expanded': String(showAllPests),
+        onclick: () => { showAllPests = !showAllPests; drawPests(store.getState()); },
+      }, showAllPests ? 'Show fewer' : `Show all ${rows.length}`),
     ]);
   }
 
@@ -450,6 +524,11 @@ export function render(root, ctx) {
   }
 }
 
+/** True when opened from the home screen icon rather than in the browser. */
+function isHomeScreenApp() {
+  return Boolean(navigator.standalone) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+}
+
 // ---------- Working out what to show ----------
 
 /** The same job for the same plant has the same id, whichever week it falls in. */
@@ -459,7 +538,7 @@ function jobId(task) {
 
 /** Checks made from a plant's pest list. They have their own section, so they stay out of the task lists. */
 function isPestCheck(task) {
-  return task.type === 'pest' && task.source === 'plant' && task.key.includes(':pest-');
+  return task.type === 'pest' && task.source === 'plant' && /:(check-pests|pest-)/.test(task.key);
 }
 
 /** Split the week's tasks into open, done this week, and coming up. */
@@ -484,6 +563,49 @@ function sortTasks(plan, state, day) {
   }
   coming.sort((a, b) => a.at.localeCompare(b.at));
   return { open, done: doneTasks, coming };
+}
+
+/** How many pests to list before the "Show all" button. */
+const PESTS_LIMIT = 6;
+
+/** Kinds of job that pile up in summer. Three or more in a week are shown as one marker. */
+const GROUPS = {
+  water: { title: 'Water your garden', lead: 'This week' },
+  harvest: { title: 'Pick what is ready', lead: 'Ready or nearly ready' },
+};
+const GROUP_FROM = 3;
+
+function groupTasks(tasks, state) {
+  const byType = new Map();
+  for (const task of tasks) {
+    if (!GROUPS[task.type]) continue;
+    if (!byType.has(task.type)) byType.set(task.type, []);
+    byType.get(task.type).push(task);
+  }
+  const out = [];
+  const used = new Set();
+  for (const task of tasks) {
+    const members = byType.get(task.type);
+    if (!members || members.length < GROUP_FROM) { out.push(task); continue; }
+    if (used.has(task.type)) continue;
+    used.add(task.type);
+    const names = [];
+    for (const member of members) {
+      const plant = member.plantId && resolvePlant(member.plantId, state.customPlants);
+      const name = plant && plural(plant);
+      if (name && !names.includes(name)) names.push(name);
+    }
+    out.push({
+      members,
+      key: `group:${task.type}`,
+      type: task.type,
+      title: GROUPS[task.type].title,
+      detail: names.length ? `${GROUPS[task.type].lead}: ${joinWords(names)}.` : `${members.length} jobs`,
+      priority: Math.min(...members.map((t) => t.priority)),
+      plantId: null,
+    });
+  }
+  return out.sort((a, b) => a.priority - b.priority);
 }
 
 function doBy(task, day) {

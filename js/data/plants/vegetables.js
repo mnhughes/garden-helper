@@ -38,7 +38,7 @@ export const VEGETABLES = [
       {
         id: 'stake', title: 'Stake or cage your tomatoes',
         detail: 'Put cages or stakes in while the plants are small so you do not damage the roots later. Tie stems loosely with soft cloth or twine.',
-        type: 'support', when: { rel: 'lastFrost', weeks: [1, 4] },
+        type: 'support', when: { rel: 'lastFrost', weeks: [2, 5] },
       },
       {
         id: 'mulch', title: 'Mulch around your tomatoes',
