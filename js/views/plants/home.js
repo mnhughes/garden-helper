@@ -3,6 +3,7 @@
 import { h, plantIcon, parseISO, fmtDate, today } from '../../ui.js';
 import { resolvePlant } from '../../data/plants.js';
 import { bedName, groupByCategory, live, plural, statusChip } from './shared.js';
+import { showsEachPlant } from '../../bed-plants.js';
 
 // The stage she last filtered by, kept while the app is open.
 let stage = 'all';
@@ -75,6 +76,7 @@ function marker({ entry, plant }, state) {
     h('div', { class: 'plants-marker__meta' },
       statusChip(entry.status),
       entry.qty > 1 ? h('span', { class: 'small muted' }, plural(entry.qty, 'plant')) : null,
+      entry.qty > 1 && showsEachPlant(state) ? eachIcon(plant, entry.qty) : null,
       planted ? h('span', { class: 'small muted' }, planted) : null)));
   // Where to put a plant she wants is the next thing to decide. This sits below because a link cannot hold a link.
   if (entry.status !== 'planned' || bedName(state, entry.bedId)) return link;
@@ -93,4 +95,12 @@ function calendarLink(detail) {
       h('strong', { class: 'plants-calendar-link__title' }, 'Planting calendar'),
       h('span', { class: 'small muted' }, detail)),
     h('span', { class: 'plants-chevron', 'aria-hidden': 'true' }));
+}
+
+/** A little row with a picture for each plant: three tomato plants show as three tomatoes. */
+function eachIcon(plant, qty) {
+  const shown = Math.min(qty, 8);
+  return h('span', { class: 'plants-marker__each', 'aria-hidden': 'true' },
+    Array.from({ length: shown }, () => plantIcon(plant.id, { size: 26, category: plant.category, alt: '' })),
+    qty > shown ? h('span', { class: 'small muted' }, `+${qty - shown}`) : null);
 }

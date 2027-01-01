@@ -236,3 +236,7 @@
 .plants-reminders { margin-bottom: var(--s4); }
 .plants-reminders li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .plants-reminders__text { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+
+/* One small picture per plant under "3 plants" */
+.plants-marker__each { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; flex-basis: 100%; }
+.plants-marker__each img { width: 26px; height: 26px; }

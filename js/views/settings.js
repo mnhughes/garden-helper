@@ -17,6 +17,7 @@ export function render(root, { store }) {
     h('h1', { class: 'page-title' }, 'Settings'),
     climateSection(),
     textSizeSection(),
+    picturesSection(),
     calendarSection(),
     backupSection(),
     isInstalled() ? null : homeScreenSection(),
@@ -95,6 +96,21 @@ export function render(root, { store }) {
       b.setAttribute('aria-pressed', String(state.settings.textSize === TEXT_SIZES[i][0]))));
     return section('Text size',
       h('div', { class: 'segmented settings-sizes', role: 'group', 'aria-label': 'Text size' }, buttons));
+  }
+
+  // ---------- Plant pictures ----------
+
+  function picturesSection() {
+    const choices = [[true, 'Every plant'], [false, 'One of each kind']];
+    const buttons = choices.map(([value, label]) => h('button', {
+      type: 'button',
+      onclick: () => save((s) => { s.settings.iconPerPlant = value; }),
+    }, label));
+    syncs.push((state) => buttons.forEach((b, i) =>
+      b.setAttribute('aria-pressed', String((state.settings.iconPerPlant !== false) === choices[i][0]))));
+    return section('Plant pictures in your beds',
+      h('p', null, 'Show a picture for every plant, so three tomato plants show as three tomatoes, or just one picture for each kind of plant.'),
+      h('div', { class: 'segmented settings-sizes', role: 'group', 'aria-label': 'Plant pictures in your beds' }, buttons));
   }
 
   // ---------- Calendar ----------

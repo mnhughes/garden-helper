@@ -13,6 +13,7 @@ export function defaultState() {
       lastFrost: null,        // 'MM-DD' override of the average last spring frost, or null for the default
       firstFrost: null,       // 'MM-DD' override of the average first fall frost, or null
       onboarded: false,
+      iconPerPlant: true,     // a picture for every plant (3 tomato plants → 3 tomatoes); false = one per kind
       yardHidden: [],         // things taken off the yard sketch: 'outbuilding', 'tree-0', 'tree-1' … (see js/views/yard)
       lastBackupAt: null,     // ISO time of the last backup file she saved, or null
     },

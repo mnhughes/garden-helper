@@ -3,7 +3,7 @@
 import { h, mount, openSheet, plantIcon, toast } from '../../ui.js';
 import { clashPairs } from '../../engine/companions.js';
 import { soilSummary } from '../../engine/soil.js';
-import { createMap, nameBoxes, drawBed, plantsInBed, s, thingTargets } from './map.js';
+import { createMap, nameBoxes, drawBed, eachPlantInBed, s, thingTargets } from './map.js';
 import {
   REMOVABLE, findSpot, gripCorner, hiddenThings, isPortrait, mapToScreen, moveOnScreen, moveRect, resizeOnScreen, resizeToCorner, roundRect,
   screenSize, screenToMap,
@@ -187,7 +187,7 @@ export function renderMapPage(root, { store, navigate }) {
     const names = nameBoxes(others, scale, portrait);
     map.placeLabels(others, scale);
     for (const bed of others) {
-      const g = drawBed(bed, { scale, portrait, nameAt: names.get(bed.id), plants: plantsInBed(state, bed.id) });
+      const g = drawBed(bed, { scale, portrait, nameAt: names.get(bed.id), plants: eachPlantInBed(state, bed.id) });
       if (placing) {
         g.classList.add('yard-bed--resting');
       } else {
@@ -265,7 +265,7 @@ export function renderMapPage(root, { store, navigate }) {
 
   function drawMoving() {
     const { bed, id } = placing;
-    const g = drawBed(bed, { scale, portrait, highlight: true, plants: id ? plantsInBed(store.getState(), id) : [] });
+    const g = drawBed(bed, { scale, portrait, highlight: true, plants: id ? eachPlantInBed(store.getState(), id) : [] });
     const r = 15 / scale;
     const at = mapToScreen(bed, portrait);
     const gx = at.x + at.w + r * 0.5;
@@ -477,14 +477,14 @@ export function renderMapPage(root, { store, navigate }) {
       return;
     }
     const card = (bed) => {
-      const plants = plantsInBed(state, bed.id);
+      const plants = eachPlantInBed(state, bed.id);
       return h('a', { class: 'card card--link yard-bedcard', href: `#/yard/bed/${bed.id}` },
         h('h3', null, bed.name),
         bedChips(bed, clashPairs(bed.id, state).length > 0),
         h('div', { class: 'yard-bedcard__plants' },
           plants.length
-            ? [plants.slice(0, 6).map((p) => plantIcon(p.id, { size: 40, category: p.category, alt: p.name })),
-              plants.length > 6 && h('span', { class: 'small' }, `and ${plants.length - 6} more`)]
+            ? [plants.slice(0, 12).map((p) => plantIcon(p.id, { size: 36, category: p.category, alt: p.name })),
+              plants.length > 12 && h('span', { class: 'small' }, `and ${plants.length - 12} more`)]
             : h('span', { class: 'muted' }, 'Nothing planted yet. See what could go here.')));
     };
     const group = (title, beds) => beds.length > 0 && h('div', { class: 'yard-bedgroup' },

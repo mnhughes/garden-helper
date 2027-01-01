@@ -2,6 +2,7 @@
 
 import { YARD, sunZones } from '../../engine/recommend.js';
 import { resolvePlant } from '../../data/plants.js';
+import { plantsInBed, eachPlantInBed, gridIn } from '../../bed-plants.js';
 import { isPlanned } from './words.js';
 import { REMOVABLE, hiddenThings, isPortrait, mapToScreen, overlaps, screenSize } from './geometry.js';
 
@@ -230,11 +231,7 @@ function iconImage(plant, x, y, size) {
   return img;
 }
 
-/** The plants to show for a bed: one of each kind, leaving out finished ones. */
-export function plantsInBed(state, bedId) {
-  const ids = state.myPlants.filter((p) => p.bedId === bedId && p.status !== 'done').map((p) => p.plantId);
-  return [...new Set(ids)].map((id) => resolvePlant(id, state.customPlants)).filter(Boolean);
-}
+export { plantsInBed, eachPlantInBed };
 
 const shorten = (name) => (name.length > 18 ? `${name.slice(0, 17).trimEnd()}…` : name);
 
@@ -290,17 +287,11 @@ export function drawBed(bed, { scale, portrait = false, plants = [], highlight =
   }
   if (Math.max(w, h) > 10) g.append(s('path', { class: 'yard-bed__rows', d }));
 
-  const shown = plants.slice(0, 3);
-  if (shown.length) {
-    const long = Math.max(w, h);
-    const icon = Math.min(Math.min(w, h) * 0.92, long / shown.length, 30);
-    shown.forEach((plant, i) => {
-      const offset = (long * (i + 0.5)) / shown.length;
-      const cx = along ? x + offset : x + w / 2;
-      const cy = along ? y + h / 2 : y + offset;
-      g.append(iconImage(plant, cx - icon / 2, cy - icon / 2, icon));
-    });
-  }
+  // One picture per plant (or per kind, if she chose that in Settings), in a tidy grid that fills the bed.
+  const grid = gridIn(plants.length, w, h);
+  grid.spots.forEach(({ cx, cy }, i) => {
+    g.append(iconImage(plants[i], x + cx - grid.size / 2, y + cy - grid.size / 2, grid.size));
+  });
 
   if (nameAt) {
     const text = s('text', { class: 'yard-bed__name', x: nameAt.x + nameAt.w / 2, y: nameAt.y + nameAt.em * 0.98, 'font-size': nameAt.em });
@@ -329,9 +320,9 @@ export function miniMap(bed, state, width) {
   svg.setAttribute('role', 'img');
   svg.classList.add('yard-map--mini');
   for (const other of state.beds) {
-    if (other.id !== bed.id) bedLayer.append(drawBed(other, { scale, portrait, plants: plantsInBed(state, other.id) }));
+    if (other.id !== bed.id) bedLayer.append(drawBed(other, { scale, portrait, plants: eachPlantInBed(state, other.id) }));
   }
-  bedLayer.append(drawBed(bed, { scale, portrait, highlight: true, plants: plantsInBed(state, bed.id) }));
+  bedLayer.append(drawBed(bed, { scale, portrait, highlight: true, plants: eachPlantInBed(state, bed.id) }));
   placeLabels(state.beds, scale);
   return svg;
 }
