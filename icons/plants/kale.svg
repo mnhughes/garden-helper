@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-58 32 58)">
+    <path d="M32 58V39" fill="none"/>
+    <path d="M39 40.1A3.6 3.6 0 0 1 37.5 45.8A2.9 2.9 0 0 1 34.3 49.4A2.4 2.4 0 0 1 30.3 49.7A2.8 2.8 0 0 1 26.9 46.6A3.5 3.5 0 0 1 25.1 41A3.7 3.7 0 0 1 25.5 34.9A3.3 3.3 0 0 1 28 30A2.5 2.5 0 0 1 31.7 28A2.5 2.5 0 0 1 35.5 29.5A3.2 3.2 0 0 1 38.2 34A3.7 3.7 0 0 1 39 40.1z" fill="#2F7D4F"/>
+    <path d="M32 48V32M32 36l-4-4M32 36l4-4" fill="none" stroke="#A9D68F" stroke-width="2"/>
+    </g>
+    <g transform="rotate(58 32 58)">
+    <path d="M32 58V39" fill="none"/>
+    <path d="M39 40.1A3.6 3.6 0 0 1 37.5 45.8A2.9 2.9 0 0 1 34.3 49.4A2.4 2.4 0 0 1 30.3 49.7A2.8 2.8 0 0 1 26.9 46.6A3.5 3.5 0 0 1 25.1 41A3.7 3.7 0 0 1 25.5 34.9A3.3 3.3 0 0 1 28 30A2.5 2.5 0 0 1 31.7 28A2.5 2.5 0 0 1 35.5 29.5A3.2 3.2 0 0 1 38.2 34A3.7 3.7 0 0 1 39 40.1z" fill="#2F7D4F"/>
+    <path d="M32 48V32M32 36l-4-4M32 36l4-4" fill="none" stroke="#A9D68F" stroke-width="2"/>
+    </g>
+    <g transform="rotate(-27 32 58)">
+    <path d="M32 58V26" fill="none"/>
+    <path d="M40 27.6A5.1 5.1 0 0 1 38.3 36A3.8 3.8 0 0 1 34.6 41.1A2.7 2.7 0 0 1 30.1 41.5A3.6 3.6 0 0 1 26.2 37A5 5 0 0 1 24.1 29A5.4 5.4 0 0 1 24.6 20A4.6 4.6 0 0 1 27.4 12.9A3.1 3.1 0 0 1 31.7 10A2.9 2.9 0 0 1 36 12.2A4.3 4.3 0 0 1 39.1 18.7A5.3 5.3 0 0 1 40 27.6z" fill="#2F7D4F"/>
+    <path d="M32 40V14M32 23l-4-4M32 23l4-4" fill="none" stroke="#A9D68F" stroke-width="2"/>
+    </g>
+    <g transform="rotate(27 32 58)">
+    <path d="M32 58V26" fill="none"/>
+    <path d="M40 27.6A5.1 5.1 0 0 1 38.3 36A3.8 3.8 0 0 1 34.6 41.1A2.7 2.7 0 0 1 30.1 41.5A3.6 3.6 0 0 1 26.2 37A5 5 0 0 1 24.1 29A5.4 5.4 0 0 1 24.6 20A4.6 4.6 0 0 1 27.4 12.9A3.1 3.1 0 0 1 31.7 10A2.9 2.9 0 0 1 36 12.2A4.3 4.3 0 0 1 39.1 18.7A5.3 5.3 0 0 1 40 27.6z" fill="#2F7D4F"/>
+    <path d="M32 40V14M32 23l-4-4M32 23l4-4" fill="none" stroke="#A9D68F" stroke-width="2"/>
+    </g>
+    <path d="M29.5 46h5l.5 14h-6z" fill="#A9D68F"/>
+    <path d="M44.4 29A4.8 4.8 0 0 1 42.9 36.9A4.3 4.3 0 0 1 39.4 43.1A3.5 3.5 0 0 1 34.7 46.5A3.1 3.1 0 0 1 29.5 46.6A3.5 3.5 0 0 1 24.7 43.2A4.2 4.2 0 0 1 21.2 37.1A4.8 4.8 0 0 1 19.6 29.2A5 5 0 0 1 20.1 20.9A4.6 4.6 0 0 1 22.7 13.7A3.9 3.9 0 0 1 26.9 8.8A3.2 3.2 0 0 1 31.9 7A3.2 3.2 0 0 1 37 8.7A3.9 3.9 0 0 1 41.2 13.5A4.6 4.6 0 0 1 43.9 20.7A5 5 0 0 1 44.4 29z" fill="#3E9B5F"/>
+    <path d="M32 37v9M32 9v9M32 16l-5-5M32 16l5-5M32 44l-5-4M32 44l5-4" fill="none" stroke="#A9D68F" stroke-width="2"/>
+  </g>
+  <path d="M22.5 18c-.8 2-1 3-1 5" fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="26.2" cy="27" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="37.8" cy="27" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M29.5 31.5c1.7 1.8 3.3 1.8 5 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="23" cy="31.5" r="2.2" fill="#F59BA6" fill-opacity=".75"/>
+  <circle cx="41" cy="31.5" r="2.2" fill="#F59BA6" fill-opacity=".75"/>
+</svg>

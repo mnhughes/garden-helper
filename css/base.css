@@ -168,13 +168,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn--danger { background: var(--surface); border-color: var(--tomato); color: #B5321F; }
 .btn--quiet { border-color: transparent; background: transparent; box-shadow: none; color: var(--leaf-deep); text-decoration: underline; padding: 0 var(--s3); }
 .btn--block { display: flex; width: 100%; }
-.btn--small { min-height: 40px; padding: 0 var(--s4); font-size: var(--fs-sm); }
+.btn--small { min-height: 44px; padding: 0 var(--s4); font-size: var(--fs-sm); }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 
 .icon-btn {
   display: inline-grid; place-items: center;
   width: var(--tap); height: var(--tap);
   border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer; color: var(--ink);
+  flex: none;
 }
 
 /* ---------- Cards, chips, notices ---------- */
@@ -201,7 +202,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chip--alert { background: var(--tomato-tint); }
 
 /* Filter chips are buttons: use <button class="chip chip--toggle" aria-pressed="true|false"> */
-.chip--toggle { border: 2px solid var(--line); background: var(--surface); cursor: pointer; min-height: 44px; padding: 0 var(--s4); }
+.chip--toggle { border: 2px solid var(--line); background: var(--surface); cursor: pointer; min-height: var(--tap); padding: 0 var(--s4); }
 .chip--toggle[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf-deep); color: #fff; }
 .chip-row { display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: var(--s1); scrollbar-width: none; }
 .chip-row::-webkit-scrollbar { display: none; }
@@ -264,6 +265,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Forms ---------- */
 
 .field { display: block; margin-bottom: var(--s4); }
+.field[hidden] { display: none; }
 .field__label { display: block; font-weight: 700; margin-bottom: var(--s1); }
 .field__hint { display: block; color: var(--ink-soft); font-size: var(--fs-sm); margin-bottom: var(--s1); }
 .input, .select, .textarea {
@@ -275,7 +277,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .textarea { min-height: 120px; resize: vertical; }
 .segmented { display: flex; border: 2px solid var(--ink); border-radius: var(--radius-pill); overflow: hidden; background: var(--surface); }
 .segmented > button {
-  flex: 1; min-height: 44px; border: 0; background: transparent; cursor: pointer; font-weight: 700; padding: 0 var(--s2);
+  flex: 1; min-height: var(--tap); border: 0; background: transparent; cursor: pointer; font-weight: 700; padding: 0 var(--s2);
 }
 .segmented > button + button { border-left: 2px solid var(--ink); }
 .segmented > button[aria-pressed="true"] { background: var(--leaf); color: #fff; }

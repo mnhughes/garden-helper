@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(0.4 0.4) scale(0.986)">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26.5 50C18.2 33.9 21 15.5 32 4C43 15.5 45.8 33.9 37.5 50z" fill="#FBF6E6"/><path d="M28.1 50C22.4 35.5 24.3 18.9 32 8.5C39.7 18.9 41.6 35.5 35.9 50z" fill="#2F7D4F" stroke="none"/>
+    <path d="M27.2 54.3C10.6 50.5 2.3 36.4 5.2 20.3C21.6 19 34.7 28.7 36.8 45.7z" fill="#FBF6E6"/><path d="M28.4 53.2C14.7 48.9 7 36.7 8.2 23.6C21.4 23.7 32.7 32.7 35.6 46.8z" fill="#2F7D4F" stroke="none"/>
+    <path d="M27.2 45.7C29.3 28.7 42.4 19 58.8 20.3C61.7 36.4 53.4 50.5 36.8 54.3z" fill="#FBF6E6"/><path d="M28.4 46.8C31.3 32.7 42.6 23.7 55.8 23.6C57 36.7 49.3 48.9 35.6 53.2z" fill="#2F7D4F" stroke="none"/>
+    <path d="M30.4 57C18.5 61.4 8.4 55.4 4.9 43.2C14.9 35.4 26.6 36.4 33.6 47z" fill="#FBF6E6"/><path d="M30.9 55.4C21.2 58 12.7 53.3 9.2 44.6C17.1 39.6 26.8 40.8 33.1 48.6z" fill="#3E9B5F" stroke="none"/>
+    <path d="M30.4 47C37.4 36.4 49.1 35.4 59.1 43.2C55.6 55.4 45.5 61.4 33.6 57z" fill="#FBF6E6"/><path d="M30.9 48.6C37.2 40.8 46.9 39.6 54.8 44.6C51.3 53.3 42.8 58 33.1 55.4z" fill="#3E9B5F" stroke="none"/>
+    <path d="M32 60C18 59 11 51 13 42c2-8 12-11 19-16 7 5 17 8 19 16 2 9-5 17-19 18z" fill="#FBF6E6"/>
+    <path d="M32 56.5C21 55.5 15 49.5 16.5 43c1.5-6 9.5-8 15.5-12.5 6 4.5 14 6.5 15.5 12.5 1.5 6.5-4.5 12.5-15.5 13.5z" fill="#6DBE7B" stroke="none"/>
+  </g>
+  <path d="M32 9v10M16 25l6 7M48 25l-6 7" fill="none" stroke="#6DBE7B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 32v6M27 35.5c-4 2-6 4-7 6.5M37 35.5c4 2 6 4 7 6.5" fill="none" stroke="#3E9B5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="26" cy="44" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="38" cy="44" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M30 49c1.5 1.5 2.5 1.5 4 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22" cy="48.5" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  <circle cx="42" cy="48.5" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  </g>
+</svg>

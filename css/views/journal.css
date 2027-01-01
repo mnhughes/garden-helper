@@ -1,1 +1,28 @@
 /* journal screen styles. Prefix every class with .journal- */
+
+.journal-filters { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s5); }
+.journal-filters[hidden] { display: none; }
+.journal-chip { min-height: var(--tap); }
+.journal-empty { margin-top: var(--s5); }
+
+.journal-photo {
+  display: block; width: 100%; margin-top: var(--s3); padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: var(--surface-sunk);
+  overflow: hidden; cursor: zoom-in;
+}
+.journal-photo img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: cover; }
+.journal-photo-large { display: block; max-width: 100%; max-height: 74dvh; margin: 0 auto; border-radius: var(--radius-sm); }
+
+.journal-text { margin: var(--s3) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.journal-links { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-top: var(--s2); }
+.journal-link { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.journal-bed-swatch { flex: none; width: 24px; height: 18px; border: 3px solid var(--soil); border-radius: 4px; background: var(--soil-tint); }
+
+.journal-actions { display: flex; gap: var(--s2); margin: var(--s2) calc(-1 * var(--s3)) calc(-1 * var(--s2)); }
+
+/* Add and edit form. iPhone date fields ignore width unless their own styling is turned off. */
+.journal-date { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
+.journal-date::-webkit-date-and-time-value { text-align: left; }
+.journal-problem:not(:empty) { margin-bottom: var(--s4); }
+.journal-photo-field img { display: block; max-width: 100%; max-height: 220px; border-radius: var(--radius-sm); margin-bottom: var(--s3); }

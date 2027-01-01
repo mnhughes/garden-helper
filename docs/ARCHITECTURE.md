@@ -17,7 +17,7 @@ The person using it is not technical. Every screen uses plain words, large text 
   property. Location is city-level only (`js/location.js`).
 - Dates are local calendar dates. Use the helpers in `js/ui.js` (browser) or plain `Date` at local midnight
   (engine). Weeks run Sunday to Saturday.
-- Tests: `node --test tests/` (Node's built-in runner, no libraries). Name files `tests/<thing>.test.js`.
+- Tests: `npm test`, which runs `node --test tests/*.test.js` (Node's built-in runner, no libraries). Name files `tests/<thing>.test.js`.
 
 ## Files
 

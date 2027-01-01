@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(0.7 0.9) scale(0.978)">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 60C24 60 16 57 11 50c9 0 17 3 21 10z" fill="#3E9B5F"/>
+    <path d="M32 60c8 0 16-3 21-10-9 0-17 3-21 10z" fill="#6DBE7B"/>
+    <path d="M32 38v22" fill="none"/>
+    <path d="M32 5A3 3 0 0 1 37.6 6A3 3 0 0 1 42.6 8.9A3 3 0 0 1 46.3 13.2A3 3 0 0 1 48.2 18.6A3 3 0 0 1 48.2 24.4A3 3 0 0 1 46.3 29.7A3 3 0 0 1 42.6 34.1A3 3 0 0 1 37.6 37A3 3 0 0 1 32 38A3 3 0 0 1 26.4 37A3 3 0 0 1 21.4 34.1A3 3 0 0 1 17.7 29.8A3 3 0 0 1 15.8 24.4A3 3 0 0 1 15.8 18.6A3 3 0 0 1 17.7 13.3A3 3 0 0 1 21.4 8.9A3 3 0 0 1 26.4 6A3 3 0 0 1 32 5z" fill="#A283C9"/>
+  </g>
+  <path d="M30 8h4M31 6.3l2 3.4M33 6.3l-2 3.4M22 10h4M23 8.3l2 3.4M25 8.3l-2 3.4M38 10h4M39 8.3l2 3.4M41 8.3l-2 3.4M17 16.5h4M18 14.8l2 3.4M20 14.8l-2 3.4M43 16.5h4M44 14.8l2 3.4M46 14.8l-2 3.4M16 31h4M17 29.3l2 3.4M19 29.3l-2 3.4M44 31h4M45 29.3l2 3.4M47 29.3l-2 3.4M23 35h4M24 33.3l2 3.4M26 33.3l-2 3.4M37 35h4M38 33.3l2 3.4M40 33.3l-2 3.4M30 36.5h4M31 34.8l2 3.4M33 34.8l-2 3.4M30 14h4M31 12.3l2 3.4M33 12.3l-2 3.4" fill="none" stroke="#E6D8F3" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse cx="26" cy="22.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="38" cy="22.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M30 27.5c1.5 1.5 2.5 1.5 4 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22" cy="27" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  <circle cx="42" cy="27" r="2.4" fill="#F59BA6" fill-opacity=".75"/>
+  </g>
+</svg>

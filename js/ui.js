@@ -71,7 +71,7 @@ export function toast(message) {
   const region = document.getElementById('toast-region');
   if (!region) return;
   const el = h('div', { class: 'toast' }, message);
-  region.append(el);
+  region.replaceChildren(el); // one message at a time
   setTimeout(() => el.remove(), 3200);
 }
 

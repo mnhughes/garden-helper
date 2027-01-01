@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(0.6 0.6) scale(0.982)">
+  <g stroke="#1E3A2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 60V48M32 58l-9-9M32 58l9-9" fill="none"/>
+    <path d="M7 40A5.3 5.3 0 0 1 8 30A5.7 5.7 0 0 1 14 21A5.7 5.7 0 0 1 23 15A9.5 9.5 0 0 1 41 15A5.7 5.7 0 0 1 50 21A5.7 5.7 0 0 1 56 30A5.3 5.3 0 0 1 57 40A5.2 5.2 0 0 1 51 48A5.5 5.5 0 0 1 41 51A4.8 4.8 0 0 1 32 52A4.8 4.8 0 0 1 23 51A5.5 5.5 0 0 1 13 48A5.2 5.2 0 0 1 7 40z" fill="#3E9B5F"/>
+    <path d="M16.8 15.7A4 4 0 0 1 19.2 23A4 4 0 0 1 13 27.5A4 4 0 0 1 6.8 23A4 4 0 0 1 9.2 15.7A4 4 0 0 1 16.8 15.7z" fill="#F0719A"/><path d="M13 22l-2-3M13 22v-4M13 22l2-3" fill="none" stroke="#C93F2C" stroke-width="1.5"/>
+    <path d="M54.8 15.7A4 4 0 0 1 57.2 23A4 4 0 0 1 51 27.5A4 4 0 0 1 44.8 23A4 4 0 0 1 47.2 15.7A4 4 0 0 1 54.8 15.7z" fill="#F0719A"/><path d="M51 22l-2-3M51 22v-4M51 22l2-3" fill="none" stroke="#C93F2C" stroke-width="1.5"/>
+    <path d="M15.8 37.7A4 4 0 0 1 18.2 45A4 4 0 0 1 12 49.5A4 4 0 0 1 5.8 45A4 4 0 0 1 8.2 37.7A4 4 0 0 1 15.8 37.7z" fill="#F0719A"/><path d="M12 44l-2-3M12 44v-4M12 44l2-3" fill="none" stroke="#C93F2C" stroke-width="1.5"/>
+    <path d="M55.8 37.7A4 4 0 0 1 58.2 45A4 4 0 0 1 52 49.5A4 4 0 0 1 45.8 45A4 4 0 0 1 48.2 37.7A4 4 0 0 1 55.8 37.7z" fill="#F0719A"/><path d="M52 44l-2-3M52 44v-4M52 44l2-3" fill="none" stroke="#C93F2C" stroke-width="1.5"/>
+    <path d="M39.3 19.9A7.7 7.7 0 0 1 43.9 33.9A7.7 7.7 0 0 1 32 42.5A7.7 7.7 0 0 1 20.1 33.9A7.7 7.7 0 0 1 24.7 19.9A7.7 7.7 0 0 1 39.3 19.9z" fill="#F0719A"/>
+    <path d="M39.3 19.9L37.3 22.7M43.9 33.9L40.6 32.8M32 42.5L32 39M20.1 33.9L23.4 32.8M24.7 19.9L26.7 22.7" fill="none" stroke-width="2"/>
+  </g>
+  <path d="M32 15.5v.1M29 18.5v.1M35 18.5v.1M32 20v.1M29.8 22.5v.1M34.2 22.5v.1" stroke="#C93F2C" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="26.5" cy="29.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <ellipse cx="37.5" cy="29.5" rx="1.9" ry="2.5" fill="#1E3A2B"/>
+  <path d="M30 34.5c1.5 1.5 2.5 1.5 4 0" fill="none" stroke="#1E3A2B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22.5" cy="34" r="2.2" fill="#F9C2CF" fill-opacity=".9"/>
+  <circle cx="41.5" cy="34" r="2.2" fill="#F9C2CF" fill-opacity=".9"/>
+  </g>
+</svg>

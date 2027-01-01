@@ -92,15 +92,17 @@ export function exportBackup() {
   return JSON.stringify({ app: 'garden-helper', exportedAt: new Date().toISOString(), data: state }, null, 2);
 }
 
-/** Replace everything from a backup file's text. Throws if the text is not a Garden Helper backup. */
+/** Replace everything from a backup file's text. Throws if the text is not a Garden Helper backup.
+ *  Returns false if the device refused to save it. */
 export function importBackup(text) {
   const parsed = JSON.parse(text);
   if (!parsed || parsed.app !== 'garden-helper' || !parsed.data) {
     throw new Error('That file is not a Garden Helper backup.');
   }
   state = migrate(parsed.data);
-  persist();
+  const ok = persist();
   for (const fn of [...listeners]) fn(state);
+  return ok;
 }
 
 /** Erase everything (used by tests and by "Start over" in Settings). */

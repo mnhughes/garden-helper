@@ -1,1 +1,98 @@
-/* week screen styles. Prefix every class with .week- */
+/* This week screen. Every class is prefixed .week- */
+
+/* ---------- Top ---------- */
+.week-range {
+  font-family: var(--font-display); font-weight: 600; font-size: var(--fs-lg); line-height: 1.2;
+  color: var(--leaf-deep); margin-bottom: var(--s2);
+}
+.week-season { color: var(--ink-soft); margin-bottom: 0; }
+.week-welcome { margin-top: var(--s5); }
+.week-welcome__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); margin-top: var(--s5); }
+.week-weather:not(:empty) { display: grid; gap: var(--s3); margin-top: var(--s5); }
+.week-weather__icon { flex: none; width: 44px; height: 44px; }
+.week-weather__icon svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- Tasks ---------- */
+.week-tasks > h2:focus { outline: none; } /* focus is parked here after a task moves */
+.week-group { margin: var(--s5) 0 var(--s3); }
+.week-tasks > h2 + .week-group { margin-top: var(--s4); }
+.week-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+/* The marker's own shadow is trimmed by its pointed shape, so the shadow goes on the wrapper. */
+.week-item { min-width: 0; filter: drop-shadow(0 2px 0 rgba(30, 58, 43, .16)); }
+.week-item .marker { padding-right: 34px; gap: 10px; }
+.week-item .marker__body { overflow-wrap: break-word; }
+.week-open {
+  padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+  font: inherit; color: inherit; text-decoration: inherit;
+}
+/* The whole marker opens the details; the check button sits above that layer. */
+.week-open::after { content: ""; position: absolute; inset: 0; }
+.week-open:focus-visible { outline: none; }
+.week-open:focus-visible::after { outline: 3px solid var(--periwinkle); outline-offset: -5px; border-radius: var(--radius-sm); }
+.week-check { position: relative; z-index: 1; }
+.week-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.week-meta { display: flex; flex-wrap: wrap; gap: 0 var(--s3); margin: var(--s1) 0 0; font-size: var(--fs-sm); }
+.week-due { font-weight: 700; }
+.week-bed { color: var(--ink-soft); margin: 0; }
+.week-nothing p { margin: var(--s1) 0 0; color: var(--ink-soft); }
+.week-done { margin-top: var(--s5); }
+.week-done summary {
+  min-height: var(--tap); padding: var(--s3) 0; cursor: pointer;
+  font-weight: 700; color: var(--leaf-deep);
+}
+.week-done .week-list { margin-top: var(--s2); }
+
+/* ---------- Task sheet ---------- */
+.week-sheet__top { display: flex; align-items: center; gap: var(--s4); margin-bottom: var(--s4); }
+.week-sheet__when { margin: 0; font-weight: 700; }
+.week-link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
+.week-adder { margin-top: var(--s2); }
+.week-added { overflow-wrap: anywhere; }
+.week-add-row { display: flex; gap: var(--s2); }
+.week-add-row .input { flex: 1; min-width: 0; }
+.week-add-row .btn { flex: none; }
+
+/* ---------- Pests and coming up ---------- */
+.week-rows { list-style: none; margin: 0; padding: 0 var(--s4); }
+.week-rows > li + li { border-top: 2px solid var(--surface-sunk); }
+.week-row {
+  display: flex; align-items: center; gap: var(--s3);
+  width: 100%; min-height: 64px; padding: var(--s3) 0;
+  border: 0; background: none; text-align: left; cursor: pointer;
+}
+.week-row__text { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.week-row__title { display: block; font-weight: 700; line-height: 1.3; }
+.week-row__when { display: block; color: var(--ink-soft); font-size: var(--fs-sm); }
+.week-pest summary { list-style: none; }
+.week-pest summary::-webkit-details-marker { display: none; }
+.week-pest__arrow { flex: none; display: grid; color: var(--ink-soft); }
+.week-pest[open] .week-pest__arrow { transform: rotate(180deg); }
+.week-pest__more { padding-bottom: var(--s3); }
+.week-pest__more p { margin-bottom: var(--s2); }
+.week-toggle { margin-top: var(--s2); padding: 0; }
+
+/* ---------- Shopping list ---------- */
+.week-shop { list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.week-shop__item { position: relative; display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
+.week-shop__item .check { flex: none; }
+.week-shop__item .check::after { content: ""; position: absolute; inset: 0; }
+.week-shop__text { min-width: 0; overflow-wrap: anywhere; }
+.week-shop__text--done { color: var(--ink-soft); text-decoration: line-through; }
+.week-clear { padding: 0; margin: calc(-1 * var(--s2)) 0 var(--s3); }
+.week-print-row { margin-top: var(--s5); text-align: center; }
+
+/* ---------- Printed checklist ---------- */
+.week-print { display: none; }
+@media print {
+  .week-screen { display: none; }
+  .week-print { display: block; color: #000; font-size: 14pt; line-height: 1.35; }
+  .week-print h1 { font-size: 24pt; margin-bottom: 14pt; color: #000; }
+  .week-print ul { list-style: none; margin: 0; padding: 0; }
+  .week-print li { display: flex; gap: 12pt; padding: 9pt 0; border-top: 1px solid #999; break-inside: avoid; }
+  .week-print p { margin: 0; max-width: none; }
+  .week-print__title { font-size: 16pt; font-weight: 700; }
+  .week-print__when { font-weight: 700; }
+  .week-print__box { flex: none; display: inline-block; width: 17pt; height: 17pt; border: 2px solid #000; border-radius: 3pt; }
+  .week-print__weeks { display: flex; flex-wrap: wrap; gap: 6pt 16pt; margin-top: 5pt !important; }
+  .week-print__weeks > span { display: inline-flex; align-items: center; gap: 5pt; }
+}

@@ -1,1 +1,178 @@
-/* plants screen styles. Prefix every class with .plants- */
+/* My plants tab. Every class is prefixed .plants- */
+
+/* ---------- Links between pages ---------- */
+
+.plants-back {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-height: var(--tap); margin: calc(var(--s3) * -1) 0 var(--s2); padding-right: var(--s3);
+  font-weight: 700; text-decoration: none;
+}
+.plants-back__arrow, .plants-chevron {
+  width: 11px; height: 11px; flex: none;
+  border: solid currentColor; border-width: 3px 3px 0 0; border-radius: 1px;
+  transform: rotate(45deg);
+}
+.plants-back__arrow { transform: rotate(-135deg); margin-left: 4px; }
+.plants-chevron { margin-right: var(--s2); color: var(--leaf-deep); }
+.plants-textlink { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
+
+/* ---------- My plants ---------- */
+
+.plants-list { display: grid; gap: var(--s3); }
+.plants-list > * { min-width: 0; }
+.plants-marker { color: inherit; text-decoration: none; min-height: 104px; }
+.plants-marker--done { border-left-color: var(--line); }
+.plants-marker:focus-visible { outline-offset: -5px; }
+.plants-marker .marker__title, .plants-marker .marker__detail { overflow-wrap: anywhere; }
+.plants-marker .marker__detail { font-size: var(--fs-base); }
+.plants-marker__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); margin-top: 6px; }
+.plants-calendar-link {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  margin-top: var(--s3); min-height: 72px;
+}
+.plants-calendar-link__title { display: block; font-size: var(--fs-base); }
+.page-title + .empty:has(.plants-empty-icons) { margin-top: var(--s4); }
+.plants-empty-icons { display: flex; justify-content: center; gap: var(--s2); }
+.plants-empty-icons img { width: 84px; height: 84px; }
+
+/* ---------- Library ---------- */
+
+.plants-search { margin: var(--s2) 0 var(--s4); min-height: 52px; }
+.plants-chips { margin: 0 calc(var(--s4) * -1) var(--s2); padding: 0 var(--s4) var(--s1); }
+.plants-toggle { min-height: var(--tap); flex: none; }
+.plants-toggle:focus-visible { outline-offset: -4px; border-radius: var(--radius-pill); }
+.plants-count { margin: var(--s2) 0; }
+
+.plants-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.plants-grid__empty { grid-column: 1 / -1; }
+.plants-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s2);
+  padding: var(--s4) var(--s2); text-align: center;
+  background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius);
+  color: inherit; text-decoration: none;
+}
+.plants-card__name {
+  font-family: var(--font-display); font-weight: 600; font-size: var(--fs-lg); line-height: 1.12;
+  max-width: 100%; overflow-wrap: break-word;
+}
+.plants-card__owned { color: var(--leaf-deep); font-weight: 700; font-size: var(--fs-sm); }
+.plants-own { margin-top: var(--s5); }
+.plants-own h2 { margin-bottom: var(--s2); }
+
+/* ---------- Plant page ---------- */
+
+/* The plant stands on a strip of soil. */
+.plants-hero { text-align: center; }
+.plants-hero__bed {
+  display: grid; place-items: end center; padding: var(--s4) 0 10px; margin-bottom: var(--s4);
+  border-radius: var(--radius);
+  background: linear-gradient(to top, var(--soil) 26px, var(--leaf-tint) 26px);
+}
+.plants-hero h1 { overflow-wrap: break-word; }
+.plants-hero p { margin: var(--s2) auto 0; font-size: var(--fs-base); }
+
+.plants-owned { margin-top: var(--s5); }
+.plants-owned p { margin: 0; font-weight: 700; }
+.plants-owned__link { display: flex; align-items: center; min-height: var(--tap); }
+
+.plants-facts { margin: 0; padding-top: var(--s1); padding-bottom: var(--s1); }
+.plants-facts__row {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s3);
+  padding: var(--s3) 0; border-top: 1px solid var(--line);
+}
+.plants-facts__row:first-child { border-top: 0; }
+.plants-facts dt { color: var(--ink-soft); }
+.plants-facts dd { margin: 0; font-weight: 700; }
+.plants-facts--plain { padding: 0; }
+
+.plants-windows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.plants-window {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3);
+  padding: var(--s3); border-radius: var(--radius-sm); background: var(--surface-sunk);
+}
+.plants-window__dates { font-weight: 700; }
+.plants-window__flag { flex-basis: 100%; font-size: var(--fs-sm); font-weight: 700; }
+.plants-window--now, .plants-window--next { background: var(--marigold-tint); box-shadow: inset 5px 0 0 var(--marigold); }
+.plants-window--now { background: var(--leaf-tint); box-shadow: inset 5px 0 0 var(--leaf); }
+.plants-window--past { background: transparent; color: var(--ink-soft); }
+.plants-window--past .plants-window__dates { font-weight: 400; }
+.plants-window--past .plants-window__flag { font-weight: 400; }
+
+.plants-steps { list-style: none; margin: var(--s4) 0 0; padding: 0; counter-reset: step; display: grid; gap: var(--s4); }
+.plants-steps li { counter-increment: step; display: flex; gap: var(--s3); }
+.plants-steps li::before {
+  content: counter(step); flex: none; display: grid; place-items: center;
+  width: 2em; height: 2em; border-radius: 50%; background: var(--soil); color: #fff;
+  font-family: var(--font-display); font-weight: 700;
+}
+.plants-steps li > span { padding-top: .25em; }
+
+.plants-jobs { list-style: none; margin: 0; padding-top: 0; padding-bottom: 0; }
+.plants-jobs li { padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.plants-jobs li:first-child { border-top: 0; }
+.plants-jobs p { margin: var(--s1) 0 0; }
+.plants-jobs .plants-jobs__when { color: var(--leaf-deep); font-weight: 700; }
+
+.plants-neighbors { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.plants-neighbor {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-height: 56px; padding: var(--s1) var(--s4) var(--s1) var(--s2);
+  background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius);
+  color: var(--ink); font-weight: 700; text-decoration: none;
+}
+.plants-tips { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s2); }
+.plants-tips li::marker { color: var(--leaf); }
+
+.plants-spot h3 { overflow-wrap: anywhere; min-width: 0; }
+.plants-spot p { margin: var(--s2) 0 0; }
+.plants-spot .btn { margin-top: var(--s3); }
+
+.plants-sticky {
+  position: sticky; z-index: 10; margin-top: var(--s6);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s3));
+}
+.plants-sticky .btn { min-height: 54px; box-shadow: var(--shadow-lift); }
+
+/* ---------- Her own plant ---------- */
+
+.plants-mine > h2 { margin-bottom: var(--s4); }
+.plants-mine > .field:last-child { margin-bottom: 0; }
+/* Three words must fit side by side on the narrowest phone at the largest text size. */
+.plants-segmented > button { min-height: var(--tap); min-width: 0; padding: 0 var(--s1); font-size: min(var(--fs-base), 5.4vw); }
+.plants-segmented > button:focus-visible { outline-offset: -5px; border-radius: var(--radius-pill); }
+.plants-stepper { display: flex; align-items: center; gap: var(--s3); }
+.plants-stepper__btn {
+  width: 52px; height: 52px; display: grid; place-items: center;
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--surface);
+  font-size: 1.75rem; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation;
+}
+.plants-stepper__btn[disabled] { opacity: .4; cursor: default; }
+.plants-stepper__count { min-width: 2.2em; text-align: center; font-size: var(--fs-xl); font-weight: 700; font-family: var(--font-display); }
+/* .field sets display, which would otherwise beat the hidden attribute. */
+.plants-date-field[hidden] { display: none; }
+/* iPhone date boxes ignore width unless their native look is switched off. */
+.plants-date { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
+.plants-date::-webkit-date-and-time-value { text-align: left; }
+.plants-date__today { margin-top: var(--s2); }
+.plants-fit-note { padding: var(--s3); border-radius: var(--radius-sm); background: var(--surface-sunk); }
+.plants-error { display: block; margin: calc(var(--s3) * -1) 0 var(--s3); color: #B5321F; font-weight: 700; }
+.plants-error:empty { display: none; }
+.plants-remove { display: flex; flex-wrap: wrap; gap: var(--s3); }
+
+/* ---------- Planting calendar ---------- */
+
+.plants-frost .plants-textlink { margin-bottom: calc(var(--s2) * -1); }
+.plants-frost p { margin: var(--s2) 0 0; }
+.plants-year { margin: var(--s5) 0 var(--s4); }
+.plants-cal__plant {
+  display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3);
+  color: inherit; text-decoration: none;
+}
+.plants-cal__plant > div { min-width: 0; }
+.plants-cal__plant h2 { overflow-wrap: anywhere; }
+.plants-undated { margin-top: var(--s5); }
+
+@media (min-width: 720px) {
+  .plants-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plants-chips { flex-wrap: wrap; }
+}

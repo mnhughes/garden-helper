@@ -1,0 +1,49 @@
+# Publishes the website, and rebuilds the calendar feed (calendar/garden.ics) each time.
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button
+  schedule:
+    - cron: '41 9 2 * *' # the 2nd of each month, so the calendar always reaches about 14 months ahead
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write # only for the "keep the schedule on" step
+
+# One publish at a time. Let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build the calendar
+        run: node scripts/build-calendar.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      # GitHub switches off schedules in public repositories after 60 days with no changes.
+      # Asking it to enable this workflow each time it runs is meant to restart that countdown.
+      - name: Keep the schedule on
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/deploy-pages.yml/enable"

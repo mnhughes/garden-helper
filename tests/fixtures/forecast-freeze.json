@@ -1,0 +1,188 @@
+{
+ "properties": {
+  "periods": [
+   {
+    "number": 1,
+    "startTime": "2027-10-10T06:00:00-04:00",
+    "endTime": "2027-10-10T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 52,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 5
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 2,
+    "startTime": "2027-10-10T18:00:00-04:00",
+    "endTime": "2027-10-11T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 31,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 5
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 3,
+    "startTime": "2027-10-11T06:00:00-04:00",
+    "endTime": "2027-10-11T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 49,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 0
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 4,
+    "startTime": "2027-10-11T18:00:00-04:00",
+    "endTime": "2027-10-12T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 27,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 0
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 5,
+    "startTime": "2027-10-12T06:00:00-04:00",
+    "endTime": "2027-10-12T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 55,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 0
+    },
+    "shortForecast": "Clear"
+   },
+   {
+    "number": 6,
+    "startTime": "2027-10-12T18:00:00-04:00",
+    "endTime": "2027-10-13T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 34,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 0
+    },
+    "shortForecast": "Clear"
+   },
+   {
+    "number": 7,
+    "startTime": "2027-10-13T06:00:00-04:00",
+    "endTime": "2027-10-13T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 60,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 8,
+    "startTime": "2027-10-13T18:00:00-04:00",
+    "endTime": "2027-10-14T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 41,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 9,
+    "startTime": "2027-10-14T06:00:00-04:00",
+    "endTime": "2027-10-14T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 62,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 20
+    },
+    "shortForecast": "Partly Sunny"
+   },
+   {
+    "number": 10,
+    "startTime": "2027-10-14T18:00:00-04:00",
+    "endTime": "2027-10-15T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 45,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 20
+    },
+    "shortForecast": "Partly Sunny"
+   },
+   {
+    "number": 11,
+    "startTime": "2027-10-15T06:00:00-04:00",
+    "endTime": "2027-10-15T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 61,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 30
+    },
+    "shortForecast": "Chance Rain Showers"
+   },
+   {
+    "number": 12,
+    "startTime": "2027-10-15T18:00:00-04:00",
+    "endTime": "2027-10-16T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 44,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 30
+    },
+    "shortForecast": "Chance Rain Showers"
+   },
+   {
+    "number": 13,
+    "startTime": "2027-10-16T06:00:00-04:00",
+    "endTime": "2027-10-16T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 58,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 14,
+    "startTime": "2027-10-16T18:00:00-04:00",
+    "endTime": "2027-10-17T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 40,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   }
+  ]
+ }
+}

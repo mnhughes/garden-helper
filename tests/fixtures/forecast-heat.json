@@ -1,0 +1,188 @@
+{
+ "properties": {
+  "periods": [
+   {
+    "number": 1,
+    "startTime": "2027-07-11T06:00:00-04:00",
+    "endTime": "2027-07-11T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 88,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 2,
+    "startTime": "2027-07-11T18:00:00-04:00",
+    "endTime": "2027-07-12T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 70,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 3,
+    "startTime": "2027-07-12T06:00:00-04:00",
+    "endTime": "2027-07-12T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 93,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Hot"
+   },
+   {
+    "number": 4,
+    "startTime": "2027-07-12T18:00:00-04:00",
+    "endTime": "2027-07-13T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 73,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Hot"
+   },
+   {
+    "number": 5,
+    "startTime": "2027-07-13T06:00:00-04:00",
+    "endTime": "2027-07-13T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 95,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 20
+    },
+    "shortForecast": "Hot"
+   },
+   {
+    "number": 6,
+    "startTime": "2027-07-13T18:00:00-04:00",
+    "endTime": "2027-07-14T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 75,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 20
+    },
+    "shortForecast": "Hot"
+   },
+   {
+    "number": 7,
+    "startTime": "2027-07-14T06:00:00-04:00",
+    "endTime": "2027-07-14T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 91,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 40
+    },
+    "shortForecast": "Chance Showers And Thunderstorms"
+   },
+   {
+    "number": 8,
+    "startTime": "2027-07-14T18:00:00-04:00",
+    "endTime": "2027-07-15T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 72,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 40
+    },
+    "shortForecast": "Chance Showers And Thunderstorms"
+   },
+   {
+    "number": 9,
+    "startTime": "2027-07-15T06:00:00-04:00",
+    "endTime": "2027-07-15T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 86,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 30
+    },
+    "shortForecast": "Mostly Sunny"
+   },
+   {
+    "number": 10,
+    "startTime": "2027-07-15T18:00:00-04:00",
+    "endTime": "2027-07-16T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 68,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 30
+    },
+    "shortForecast": "Mostly Sunny"
+   },
+   {
+    "number": 11,
+    "startTime": "2027-07-16T06:00:00-04:00",
+    "endTime": "2027-07-16T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 85,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 12,
+    "startTime": "2027-07-16T18:00:00-04:00",
+    "endTime": "2027-07-17T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 66,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 13,
+    "startTime": "2027-07-17T06:00:00-04:00",
+    "endTime": "2027-07-17T18:00:00-04:00",
+    "isDaytime": true,
+    "temperature": 87,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   },
+   {
+    "number": 14,
+    "startTime": "2027-07-17T18:00:00-04:00",
+    "endTime": "2027-07-18T06:00:00-04:00",
+    "isDaytime": false,
+    "temperature": 67,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 10
+    },
+    "shortForecast": "Sunny"
+   }
+  ]
+ }
+}

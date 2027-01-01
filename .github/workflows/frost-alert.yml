@@ -1,0 +1,56 @@
+# Checks the forecast every afternoon and emails only if tonight or tomorrow night could bring frost.
+name: Frost alert
+
+on:
+  schedule:
+    # Daily 19:23 UTC: 3:23 pm in Terre Haute in summer, 2:23 pm in winter (no daylight saving in UTC).
+    - cron: '23 19 * * *'
+  workflow_dispatch: # the "Run workflow" button
+    inputs:
+      dry_run:
+        description: Preview only, do not send
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write # only for the "keep the schedule on" step
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --prefix scripts
+      - name: Check for frost and send an alert if needed
+        run: node scripts/frost-alert.mjs
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }} # optional, SMTP_USER is used if it is empty
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          APP_URL: ${{ vars.APP_URL || secrets.APP_URL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+      - name: Show the preview on the run's page
+        if: ${{ inputs.dry_run }}
+        run: |
+          if [ -f scripts/preview/frost.txt ]; then
+            cat scripts/preview/frost.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "There was no email to preview today." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # GitHub switches off schedules in public repositories after 60 days with no changes.
+      # Asking it to enable this workflow each time it runs is meant to restart that countdown.
+      # If the emails ever stop, press "Enable workflow" on the Actions tab.
+      - name: Keep the schedule on
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/frost-alert.yml/enable"

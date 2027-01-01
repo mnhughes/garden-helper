@@ -1,1 +1,172 @@
-/* yard screen styles. Prefix every class with .yard- */
+/* Yard screen: the map, placing beds, and bed pages. Every class starts with .yard- */
+
+/* ---------- The map ---------- */
+
+.yard-mapblock { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top) + var(--s2)); }
+.yard-pan {
+  overflow: auto;
+  max-height: min(440px, 62dvh);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: #CFE6BC;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.yard-map { display: block; max-width: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.yard-map--mini { width: 100%; height: auto; }
+.yard-mini { border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; margin: var(--s4) 0; }
+
+.yard-grass { fill: #CFE6BC; }
+.yard-tufts { fill: none; stroke: #9CC388; stroke-width: 1.1; stroke-linecap: round; }
+.yard-street { fill: #8E9A97; }
+.yard-street-line { stroke: var(--marigold-tint); stroke-width: 1.2; stroke-dasharray: 10 9; }
+.yard-paving { fill: #EFE9DC; stroke: #BDB5A2; stroke-width: 1; }
+.yard-paving--ink { stroke: var(--ink); stroke-width: 1.3; }
+.yard-joints { fill: none; stroke: #CFC7B4; stroke-width: 1; }
+.yard-gravel { fill: #E2D9C6; }
+.yard-pebbles { fill: #BFB49C; }
+.yard-fence { fill: none; stroke: var(--soil); stroke-width: 2; stroke-dasharray: 7 4; }
+
+.yard-roof--n { fill: #9DB0B9; }
+.yard-roof--e { fill: #B4C3C9; }
+.yard-roof--s { fill: #C2CED2; }
+.yard-roof--w { fill: #A9BAC1; }
+.yard-roof { stroke: #7F949D; stroke-width: 1; stroke-linejoin: round; }
+.yard-ink { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.yard-step { fill: #EFE9DC; stroke: var(--ink); stroke-width: 1.1; }
+.yard-door { fill: var(--tomato); stroke: var(--ink); stroke-width: 1.1; }
+.yard-chimney { fill: #C98A72; stroke: var(--ink); stroke-width: 1.1; }
+
+.yard-tree__edge { fill: var(--ink); }
+.yard-tree__leaf { fill: #7DB977; }
+.yard-tree__light { fill: #97CC8C; }
+.yard-tree--evergreen .yard-tree__leaf { fill: #4E8F66; }
+.yard-tree--evergreen .yard-tree__light { fill: #65A67B; }
+.yard-tree--shrub .yard-tree__leaf { fill: #6BAA69; }
+.yard-tree--shrub .yard-tree__light { fill: #86BF7E; }
+
+/* Sun and shade. The group is see-through as a whole, so overlapping zones do not darken. */
+.yard-zones { display: none; opacity: .62; pointer-events: none; }
+.yard-map--sun .yard-zones { display: inline; }
+.yard-map--sun .yard-tree { opacity: .45; }
+.yard-zone--full { fill: var(--marigold); }
+.yard-zone--part { fill: #FBE9AE; }
+.yard-zone--shade { fill: #98A3E6; }
+
+.yard-label {
+  font-family: var(--font-display); font-weight: 600; font-size: var(--yard-label, 13px);
+  fill: var(--ink); text-anchor: middle;
+  stroke: #CFE6BC; stroke-width: .28em; stroke-linejoin: round; paint-order: stroke;
+}
+.yard-label--roof { stroke: none; }
+.yard-map--sun .yard-label:not(.yard-label--roof) { stroke: #FBE9AE; }
+.yard-labels { pointer-events: none; }
+.yard-compass circle { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.yard-compass text { font-family: var(--font-display); font-weight: 700; font-size: 12px; fill: var(--ink); text-anchor: middle; }
+.yard-compass__n { fill: var(--tomato); }
+
+/* ---------- Beds on the map ---------- */
+
+.yard-bed { cursor: pointer; outline: none; }
+.yard-map--mini .yard-bed { cursor: default; }
+.yard-bed__hit { fill: transparent; }
+.yard-bed__soil { fill: #93694C; stroke: #4E3323; stroke-width: 1.6; }
+.yard-bed__rows { fill: none; stroke: #7A543B; stroke-width: 1.4; stroke-linecap: round; }
+.yard-bed--raised .yard-bed__soil { stroke: #D9AE78; stroke-width: 3; }
+.yard-bed--container .yard-bed__soil { fill: #D9835F; stroke: #8C442A; }
+.yard-bed--container .yard-bed__rows { stroke: #C06C49; }
+.yard-bed__ring { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.yard-bed--picked .yard-bed__ring { fill: var(--marigold); }
+.yard-bed:focus-visible .yard-bed__soil { stroke: var(--periwinkle); stroke-width: 4; }
+.yard-bed__name {
+  font-family: var(--font-body); font-weight: 700; fill: var(--ink); text-anchor: middle;
+  stroke: #F3F9EC; stroke-width: .3em; stroke-linejoin: round; paint-order: stroke; pointer-events: none;
+}
+.yard-bed--resting { opacity: .6; pointer-events: none; }
+.yard-moving, .yard-moving * { touch-action: none; cursor: grab; }
+.yard-map--dragging .yard-moving * { cursor: grabbing; }
+.yard-moving__art { pointer-events: none; }
+.yard-moving .yard-grip__hit { cursor: nwse-resize; }
+.yard-grip__hit { fill: transparent; }
+.yard-grip__dot { fill: var(--surface); stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.yard-grip__arrow { fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* ---------- Under the map ---------- */
+
+.yard-caption { margin: var(--s2) 0 var(--s3); color: var(--ink-soft); font-size: var(--fs-sm); }
+.yard-tools { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.yard-zoom { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.yard-tool { white-space: nowrap; padding: 0 var(--s4); box-shadow: none; }
+/* While she is placing a bed, keep the map and the buttons together on one screen. */
+.yard-is-placing :is(.yard-caption, .yard-sun-toggle, .yard-legend) { display: none; }
+.yard-is-placing .yard-tools { margin-top: var(--s3); }
+.yard-is-placing .yard-actions { margin-top: var(--s3); }
+.yard-sun-toggle { min-height: var(--tap); }
+.yard-legend { margin-top: var(--s3); font-size: var(--fs-sm); }
+.yard-legend[hidden] { display: none; }
+.yard-legend ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0 0 var(--s1); padding: 0; font-weight: 700; }
+.yard-legend li { display: flex; align-items: center; gap: var(--s2); }
+.yard-legend p { margin: 0; color: var(--ink-soft); }
+.yard-key { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--ink); }
+.yard-key--full { background: #E5C866; }
+.yard-key--part { background: #EAE8B3; }
+.yard-key--shade { background: #ADBCD6; }
+
+.yard-actions { margin-top: var(--s4); }
+.yard-placing > p { margin-bottom: var(--s3); font-size: var(--fs-sm); }
+.yard-placing__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+.yard-step-btn { min-width: 0; padding: 0 var(--s1); font-size: var(--fs-sm); box-shadow: none; }
+.yard-arrow { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.yard-placing__done { display: flex; gap: var(--s3); margin-top: var(--s4); }
+.yard-placing__done .btn { flex: 1; padding: 0 var(--s2); }
+.yard-placing__done .btn--primary { flex: 2; }
+
+.yard-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.yard-bedcard h3 { margin-bottom: var(--s2); }
+.yard-bedcard__plants { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s3); }
+
+/* ---------- Bed details sheet ---------- */
+
+.yard-seg { border-radius: var(--radius); }
+.yard-seg > button { min-height: var(--tap); padding: var(--s2) var(--s1); line-height: 1.2; min-width: 0; font-size: min(var(--fs-base), 1.25rem); }
+.yard-seg__small { display: block; font-weight: 400; font-size: var(--fs-sm); margin-top: 2px; }
+.yard-sheet__open { margin-bottom: var(--s5); }
+.yard-sheet__more { display: flex; flex-wrap: wrap; gap: var(--s3); padding-top: var(--s2); }
+.yard-sheet__more .btn { flex: 1 1 150px; padding: 0 var(--s3); }
+
+/* ---------- Bed page ---------- */
+
+.yard-back, .yard-link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
+.yard-notes { white-space: pre-wrap; }
+.yard-bedactions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.yard-bedactions .btn { flex: 1 1 150px; padding: 0 var(--s3); }
+
+.yard-warning { margin-bottom: var(--s3); }
+.yard-growing { list-style: none; margin: 0; padding: 0; }
+.yard-growing li + li { margin-top: var(--s3); }
+.yard-growing__link { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); min-height: 52px; color: inherit; text-decoration: none; }
+.yard-moveout {
+  width: 64px; min-height: 52px; padding: 0; border: 0; background: transparent; cursor: pointer;
+  color: var(--leaf-deep); font-weight: 700; font-size: var(--fs-sm); line-height: 1.2; text-decoration: underline;
+}
+
+.yard-filters { margin: 0 calc(-1 * var(--s4)) var(--s3); padding: 2px var(--s4) var(--s1); }
+.yard-filter { min-height: var(--tap); flex: none; }
+.yard-ideas { display: grid; gap: var(--s3); }
+.yard-idea { display: grid; grid-template-columns: 60px 1fr; gap: var(--s2) var(--s3); align-items: start; }
+.yard-idea .marker__icon { width: 60px; height: 60px; }
+.yard-idea__body { min-width: 0; }
+.yard-idea h3 a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); color: inherit; }
+.yard-idea__why, .yard-idea__note { margin: var(--s2) 0 0; }
+.yard-idea__note { color: var(--ink-soft); font-size: var(--fs-sm); }
+.yard-idea__add, .yard-idea__added { grid-column: 1 / -1; }
+.yard-idea__added {
+  display: flex; align-items: center; justify-content: center; min-height: var(--tap);
+  border-radius: var(--radius-pill); background: var(--leaf-tint); color: var(--leaf-deep); font-weight: 700; outline: none;
+}
+.yard-soil h2 { margin-bottom: var(--s2); }
+
+@media (min-width: 560px) {
+  .yard-idea { grid-template-columns: 60px 1fr auto; align-items: center; }
+  .yard-idea__add, .yard-idea__added { grid-column: auto; min-width: 124px; }
+}

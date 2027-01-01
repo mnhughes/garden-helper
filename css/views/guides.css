@@ -1,1 +1,36 @@
 /* guides screen styles. Prefix every class with .guides- */
+
+.guides-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.guides-list__summary { margin: var(--s1) 0 var(--s2); color: var(--ink-soft); }
+.guides-list__time { margin: 0; font-size: var(--fs-sm); color: var(--leaf-deep); font-weight: 700; }
+
+.guides-back {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-height: var(--tap); padding-right: var(--s3);
+  font-weight: 700;
+}
+.guides-end { margin-top: var(--s6); padding-top: var(--s3); border-top: 2px solid var(--line); }
+
+.guides-article { line-height: 1.65; overflow-wrap: break-word; }
+.guides-article h1, .guides-article h2 { text-wrap: balance; }
+.guides-article__summary { font-size: var(--fs-lg); line-height: 1.5; color: var(--ink-soft); }
+.guides-article p { margin-bottom: var(--s4); }
+.guides-article .section { margin-top: var(--s6); }
+
+/* Steps are numbered because the order matters */
+.guides-steps { list-style: none; counter-reset: step; margin: 0 0 var(--s4); padding: 0; max-width: 62ch; }
+.guides-steps li { counter-increment: step; position: relative; padding-left: 2.6em; margin-bottom: var(--s4); }
+.guides-steps li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 1.75em; height: 1.75em; display: grid; place-items: center;
+  border-radius: 50%; background: var(--leaf-tint); color: var(--leaf-deep);
+  font-weight: 700; line-height: 1;
+}
+
+.guides-tips {
+  margin: var(--s4) 0 0; padding: var(--s4);
+  background: var(--surface-sunk); border-radius: var(--radius); max-width: 66ch;
+}
+.guides-tips ul { margin: var(--s2) 0 0; padding-left: 1.2em; }
+.guides-tips li + li { margin-top: var(--s2); }
