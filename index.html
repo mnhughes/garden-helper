@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Garden Helper</title>
+  <meta name="description" content="What to do in the garden this week, where to plant, and how to get the soil ready.">
+  <meta name="theme-color" content="#2F7D4F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Garden">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/app/apple-touch-icon.png">
+  <link rel="icon" href="icons/app/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Baloo+2:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/views/week.css">
+  <link rel="stylesheet" href="css/views/plants.css">
+  <link rel="stylesheet" href="css/views/yard.css">
+  <link rel="stylesheet" href="css/views/guides.css">
+  <link rel="stylesheet" href="css/views/journal.css">
+  <link rel="stylesheet" href="css/views/settings.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+  <header class="app-header">
+    <a class="app-header__brand" href="#/week">
+      <img src="icons/app/icon.svg" alt="" width="36" height="36">
+      <span>Garden Helper</span>
+    </a>
+    <a class="app-header__settings" href="#/settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg>
+    </a>
+  </header>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a class="tabbar__tab" data-tab="week" href="#/week">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4M8.500 15l2.300 2.200L15.500 13"/></svg>
+      <span>This week</span>
+    </a>
+    <a class="tabbar__tab" data-tab="plants" href="#/plants">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12c0-4 2.500-7 7-7 0 4.500-2.500 7-7 7zM12 15c0-3-2-5.500-6-5.500 0 3.500 2 5.500 6 5.500z"/></svg>
+      <span>My plants</span>
+    </a>
+    <a class="tabbar__tab" data-tab="yard" href="#/yard">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5.500 9.500V20h13V9.500M10 20v-5.500h4V20"/></svg>
+      <span>Yard</span>
+    </a>
+    <a class="tabbar__tab" data-tab="guides" href="#/guides">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-4.500-2-8-2v14c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V4c-3.500 0-6 .5-8 2zM12 6v14"/></svg>
+      <span>Guides</span>
+    </a>
+    <a class="tabbar__tab" data-tab="journal" href="#/journal">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg>
+      <span>Journal</span>
+    </a>
+  </nav>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
