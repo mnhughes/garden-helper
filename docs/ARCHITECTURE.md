@@ -28,6 +28,7 @@ css/views/<view>.css       one file per screen; every class prefixed with the vi
 js/app.js                  hash router
 js/store.js                saved data (localStorage) with update/subscribe/backup, getSaveStatus()
 js/save-mark.js            the "Saved" mark in the header and the sheet that says where the garden is kept
+js/bed-plants.js           plantsInBed(), eachPlantInBed(), gridIn(): which plant pictures a bed shows
 js/backup.js               saveBackupFile() (share sheet or download), backupIsDue(state)
 js/ui.js                   h(), mount(), plantIcon(), openSheet(), confirmSheet(), toast(), date helpers
 js/location.js             place, zone, frost dates, coordinates
@@ -66,6 +67,20 @@ export function render(root, ctx) { … return optionalCleanupFunction; }
 `ctx.store.subscribe(...)` and returns the unsubscribe function as its cleanup. Views may link to each other
 with ordinary `<a href="#/…">` links.
 
+**Up next (`#/week`, the "This week" tab).** `js/views/week.js` draws the screen and does the ticking; its pieces are in
+`js/views/week/`: `cards.js` (hero, job rows, countdown rows, bed cards), `sheets.js` (one job, a group of jobs),
+`groups.js` (three or more watering or picking jobs become one row), `extras.js` (pests, shopping list, print),
+`weather.js`, `words.js`, `pictures.js` (job drawings and the ring). `state.settings.upNextView` remembers "By plant"
+(`'plant'`, also when missing) or "By bed" (`'bed'`). What is shown comes from `upNext` and `bedsUpNext` in the schedule engine.
+
+- *Late* means the job's last day has passed without a tick. A job she put off, or one already over when she added the
+  plant, counts from the day it came back or was added. Missed plant jobs stay for 14 days (`LATE_DAYS`), then go;
+  watering, picking, nice-to-do jobs, jobs that come round every week or two, and seasonal jobs do not carry into a new week.
+- Inside its window a job is "Ready now"; "Best done by" shows when the last day is within ten days.
+- A job in Coming up can be ticked early from its sheet ("I already did this"). It counts under "Done this week" like any
+  other. Un-ticking a sowing or planting job puts the plant back a stage (`undoStage`), if the stage still has that day's date.
+- A tick is saved at once, but the card stays for a moment so the check is seen to land (not with reduced motion).
+
 ## Saved data (`store.getState()`)
 
 ```js
@@ -74,6 +89,8 @@ with ordinary `<a href="#/…">` links.
   savedAt: ISO time|null,   // set by the store on every successful save
   settings: {
     textSize: 'normal'|'large'|'larger', lastFrost: 'MM-DD'|null, firstFrost: 'MM-DD'|null, onboarded: boolean,
+    upNextView: 'plant'|'bed',   // layout of the Up next screen
+    iconPerPlant: boolean,  // true (default): a picture for every plant in a bed; false: one per kind. See js/bed-plants.js
     yardHidden: [],         // things she took off the yard sketch: 'outbuilding', 'tree-0', 'tree-1' …
     lastBackupAt: ISO time|null,   // when she last made a backup file
   },
@@ -223,8 +240,14 @@ export function frostDates(year, settings)
  */
 export function tasksBetween(opts)
 
-/** Convenience for the This week screen: { thisWeek: Task[], comingUp: Task[] (next 3 weeks), weekStart, weekEnd } */
+/** { thisWeek: Task[], comingUp: Task[] (next 3 weeks), later: Task[] (next job of plants with nothing sooner), weekStart, weekEnd } */
 export function weekPlan(date, state)
+
+/** For the Up next screen: { ready: [{ task, late, doBy }], coming: [{ task, at, snoozed }], done, future, total, weekStart, weekEnd } */
+export function upNext(date, state)
+
+/** The same, by place: [{ kind: 'bed'|'none'|'yard', bed, plants, ready, coming, doneCount }], beds in most need first */
+export function bedsUpNext(plan, state)
 
 /**
  * Tasks for an email to someone whose plant list we cannot see: timely jobs for common plants in each
@@ -351,8 +374,11 @@ Read `css/base.css` first and use its tokens and components: `.btn`, `.chip`, `.
   seed-packet brights for meaning: marigold = sun, periwinkle = water and shade, tomato red = urgent, soil brown = soil.
 - Type: Baloo 2 for headings, Atkinson Hyperlegible for everything else. Nothing smaller than `--fs-sm`.
   Sentence case everywhere. No all-caps labels.
+- Countdown rings (`.week-ring`) go round a job's picture on the Up next screen: leaf green filling up as the day
+  comes (empty at eight weeks), marigold when it is ready, tomato red when it is late. They are only for show
+  (`aria-hidden`), so the same thing is always said in words. No streaks, points or badges.
 - The plant marker (`.marker`), a white plant label with a pointed end, is the signature element. Use it for
-  tasks and for plants in lists. Keep everything around it quiet.
+  plants in lists. Keep everything around it quiet.
 - Touch targets at least 48px. One column on phones. Works from 360px wide upward.
 - Words: write for a gardener, not a programmer. Buttons say what they do ("Add to my plants", "Mark done").
   Empty screens say what to do next. Errors say what happened and how to fix it. No exclamation-mark cheerleading.

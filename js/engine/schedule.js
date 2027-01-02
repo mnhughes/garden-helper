@@ -612,6 +612,24 @@ export function advanceStage(entry, task, day) {
 }
 
 /**
+ * The other way: when she un-ticks that job, put the plant back where it was. Only if the stage still carries the
+ * date the job was ticked, so a stage or date she set herself is left alone. Edits the entry; returns the status, or null.
+ * @param {string} doneOn  the day the job was ticked off, 'YYYY-MM-DD'
+ */
+export function undoStage(entry, task, doneOn) {
+  if (task.type === 'sow-indoors' && entry.status === 'started' && entry.startedOn === doneOn) {
+    entry.status = 'planned';
+    entry.startedOn = null;
+  } else if (['sow', 'plant'].includes(task.type) && entry.status === 'growing' && entry.plantedOn === doneOn) {
+    entry.status = entry.startedOn ? 'started' : 'planned';
+    entry.plantedOn = null;
+  } else {
+    return null;
+  }
+  return entry.status;
+}
+
+/**
  * Every task whose window touches [start, end], for the gardener's own plants plus seasonal jobs.
  * Done and snoozed tasks are included, flagged.
  * @param {{ start: Date, end: Date, state: object, includeSeasonal?: boolean, lookup?: Function, seasonal?: object[] }} opts
@@ -715,11 +733,11 @@ export function weekPlan(date, state, inject = {}) {
     return inFinalWeek(t) && (!t.done || inWeek(parseDay(state.tasks.done[t.key])));
   });
 
-  const job = (t) => t.key.slice(0, -11); // the key without its date
-  const listed = new Set(thisWeek.map(job));
+  const listed = new Set(thisWeek.map(jobOf));
   const comingUp = [...tasks]
     .sort((a, b) => a.start - b.start)
-    .filter((t) => t.start > weekEnd && !hidden(t) && !listed.has(job(t)) && listed.add(job(t)))
+    // One she ticked off early stays, flagged, without using up the job's place: its next turn is listed too.
+    .filter((t) => t.start > weekEnd && !hidden(t) && (t.done || (!listed.has(jobOf(t)) && listed.add(jobOf(t)))))
     .sort(compareTasks);
 
   // Plants with nothing to do this week or in the next three: their next job, however far off it is.
@@ -734,6 +752,132 @@ export function weekPlan(date, state, inject = {}) {
   }
 
   return { thisWeek, comingUp, later, weekStart, weekEnd };
+}
+
+/** What the same job has in common from one turn to the next: its key without the date. */
+const jobOf = (task) => task.key.slice(0, -11);
+
+/** Checks made from a plant's pest list. They have a section of their own, so they stay out of the job lists. */
+export function isPestCheck(task) {
+  return task.type === 'pest' && task.source === 'plant' && /:(check-pests|pest-)/.test(task.key);
+}
+
+/** A missed job stays on the list, marked late, for this long after its last day. Then it is let go. */
+export const LATE_DAYS = 14;
+
+/** "Best done by" is only worth saying when that day is this close. */
+const DO_BY_DAYS = 10;
+
+/**
+ * Where an open job stands on a day: { late: 0 or days late, doBy: Date | null }.
+ *
+ * A job is late only once its last day has gone by. A job she put off, or one that was already over when she added
+ * the plant, counts from the day it came back or the day she added it, so nothing is late the moment she sees it.
+ * @param {string|null} [addedOn]  'YYYY-MM-DD': when she added the plant the job is for
+ */
+export function dueStatus(task, date, addedOn = null) {
+  const today = midnight(date);
+  const due = [task.end, parseDay(task.snoozedUntil), parseDay(addedOn)].filter(Boolean).reduce((a, b) => (b > a ? b : a));
+  const left = daysBetween(today, task.end);
+  return { late: Math.max(0, daysBetween(due, today)), doBy: left >= 0 && left <= DO_BY_DAYS ? task.end : null };
+}
+
+/**
+ * Everything the "Up next" screen shows, without the plants' pest checks.
+ *   ready   open now: [{ task, late, doBy }], late ones first, then by priority
+ *   coming  still to come: [{ task, at, snoozed }] soonest first, one per job. `at` is the day it starts, or the
+ *           day it comes back if she put it off
+ *   done    tasks she ticked off this week, whenever they were due
+ *   future  every open turn of every job over the next year, soonest first (for bedsUpNext)
+ *   total   jobs in this week's count: ready, starting later this week, and done
+ *
+ * Jobs she missed in an earlier week stay in `ready` for LATE_DAYS, apart from those not worth chasing: watering,
+ * picking, jobs that come round every week or two, nice-to-do jobs, and seasonal ones not tied to a plant.
+ */
+export function upNext(date, state, inject = {}) {
+  const today = midnight(date);
+  const plan = weekPlan(today, state, inject);
+  const { weekStart, weekEnd } = plan;
+  const savedDone = state?.tasks?.done || {};
+  const addedOn = new Map((state?.myPlants || []).map((p) => [p.uid, p.addedOn]));
+  const all = tasksBetween({ ...inject, start: addDays(weekStart, -35), end: addDays(weekEnd, LOOK_AHEAD_DAYS), state })
+    .filter((t) => !isPestCheck(t));
+  const putOffUntil = (t) => { const d = parseDay(t.snoozedUntil); return d && d > today ? d : null; };
+
+  const turns = new Map(); // job -> start dates
+  for (const t of all) {
+    if (!turns.has(jobOf(t))) turns.set(jobOf(t), []);
+    turns.get(jobOf(t)).push(t.start);
+  }
+  /** Comes round every week or two, or its next turn is here or nearly so: nothing to chase. */
+  const comesRound = (t) => turns.get(jobOf(t)).some((s) => (s > t.start && s <= addDays(today, 7))
+    || (s.getTime() !== t.start.getTime() && Math.abs(daysBetween(s, t.start)) <= 14));
+
+  const week = plan.thisWeek.filter((t) => !t.done && !isPestCheck(t));
+  const inWeek = new Set(week.map((t) => t.key));
+  const missed = all.filter((t) => {
+    if (t.done || inWeek.has(t.key) || !t.plantUid || t.end >= weekStart || putOffUntil(t)) return false;
+    if (t.priority === 3 || ['harvest', 'water'].includes(t.type) || comesRound(t)) return false;
+    const added = parseDay(addedOn.get(t.plantUid));
+    return !(added && t.end < added) && dueStatus(t, today).late <= LATE_DAYS;
+  });
+  const ready = [...week.filter((t) => t.start <= today), ...missed]
+    .map((task) => ({ task, ...dueStatus(task, today, addedOn.get(task.plantUid)) }))
+    .sort((a, b) => (b.late > 0) - (a.late > 0) || compareTasks(a.task, b.task));
+
+  const done = all.filter((t) => { const d = parseDay(savedDone[t.key]); return d && within(d, weekStart, weekEnd); });
+
+  const restOfWeek = week.filter((t) => t.start > today);
+  const bySoonest = (a, b) => a.at - b.at || compareTasks(a.task, b.task);
+  const starting = (task) => ({ task, at: task.start, snoozed: false });
+  const putOff = all.filter((t) => !t.done && putOffUntil(t)).map((task) => ({ task, at: putOffUntil(task), snoozed: true }));
+  const coming = [
+    ...[...restOfWeek, ...plan.comingUp, ...plan.later].filter((t) => !t.done && !isPestCheck(t)).map(starting),
+    ...putOff,
+  ].sort(bySoonest);
+  const future = [
+    ...all.filter((t) => !t.done && t.start > today && !putOffUntil(t)).map(starting),
+    ...putOff,
+  ].sort(bySoonest);
+
+  return { weekStart, weekEnd, ready, coming, done, future, total: ready.length + restOfWeek.length + done.length };
+}
+
+/**
+ * The same jobs sorted by place, for the "By bed" view: one card per bed with plants in it, then plants without a
+ * bed ('none'), then jobs not tied to a plant ('yard').
+ * @param {ReturnType<typeof upNext>} plan
+ * @returns {{ kind: 'bed'|'none'|'yard', bed: object|null, plants: object[], ready: object[], coming: object[], doneCount: number }[]}
+ *          `coming` lists each job once, soonest first, leaving out jobs already in `ready`. Beds with late jobs come
+ *          first, then beds with ready jobs, then by soonest job. 'none' and 'yard' only appear if needed.
+ */
+export function bedsUpNext(plan, state) {
+  const beds = state?.beds || [];
+  const known = new Set(beds.map((b) => b.id));
+  const placeOf = (bedId) => (known.has(bedId) ? bedId : 'none');
+
+  const card = (kind, bed) => {
+    const place = bed ? bed.id : kind;
+    const isHere = (t) => (t.plantUid ? placeOf(t.bedId) : 'yard') === place;
+    const ready = plan.ready.filter((r) => isHere(r.task));
+    const listed = new Set(ready.map((r) => jobOf(r.task)));
+    return {
+      kind, bed, ready,
+      plants: kind === 'yard' ? [] : (state?.myPlants || []).filter((p) => placeOf(p.bedId) === place),
+      coming: plan.future.filter(({ task }) => isHere(task) && !listed.has(jobOf(task)) && listed.add(jobOf(task))),
+      doneCount: plan.done.filter(isHere).length,
+    };
+  };
+  const rank = (c) => (c.ready.some((r) => r.late) ? 0 : c.ready.length ? 1 : 2);
+  const soonest = (c) => (c.coming.length ? c.coming[0].at.getTime() : Number.MAX_SAFE_INTEGER);
+
+  const cards = beds.map((bed) => card('bed', bed)).filter((c) => c.plants.length)
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? soonest(a) - soonest(b) : 0));
+  const loose = card('none', null);
+  const yard = card('yard', null);
+  if (loose.plants.length) cards.push(loose);
+  if (yard.ready.length || yard.coming.length || yard.doneCount) cards.push(yard);
+  return cards;
 }
 
 /** How far ahead to look for a plant's next job: a little over a year, so every yearly job is found. */

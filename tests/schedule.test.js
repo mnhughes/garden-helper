@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   frostDates, tasksBetween, weekPlan, generalTasksBetween, plantingCalendar, isoDate, addDays, GENERAL_PLANTS,
-  advanceStage,
+  advanceStage, undoStage, dueStatus, upNext, bedsUpNext,
 } from '../js/engine/schedule.js';
 import { PARTS, QUICK_TIMES, partsWindow, quickWindow, readTiming, toTiming } from '../js/views/plants/planting.js';
 import { getPlant, resolvePlant } from '../js/data/plants.js';
@@ -631,4 +631,135 @@ test('countdown picks the plainest unit', async () => {
   assert.equal(countdown(from, to(13)).text, 'in 13 days');
   assert.equal(countdown(from, to(14)).text, 'in 2 weeks');
   assert.equal(countdown(from, to(90)).text, 'in 3 months');
+});
+
+// ---------- The Up next screen ----------
+
+const next = (date, state, seasonal = []) => upNext(D(date), state, { lookup, seasonal });
+const tick = (state, task, day) => {
+  state.tasks.done[task.key] = day;
+  const mine = state.myPlants.find((p) => p.uid === task.plantUid);
+  return mine && advanceStage(mine, task, day);
+};
+const titlesOf = (list) => list.map((x) => (x.task || x).title);
+
+test('a job is late only after its last day, and "best done by" shows within ten days', () => {
+  const task = { start: D('2026-05-03'), end: D('2026-05-09'), snoozedUntil: null };
+  assert.deepEqual(dueStatus(task, D('2026-05-09')), { late: 0, doBy: task.end });
+  assert.deepEqual(dueStatus(task, D('2026-05-11')), { late: 2, doBy: null });
+  assert.equal(dueStatus({ ...task, end: D('2026-05-20') }, D('2026-05-09')).doBy, null);
+  assert.equal(dueStatus({ ...task, end: D('2026-05-19') }, D('2026-05-09')).doBy.getDate(), 19);
+  const oneDay = { start: D('2026-05-09'), end: D('2026-05-09') };
+  assert.equal(dueStatus(oneDay, D('2026-05-09')).late, 0);
+  assert.equal(dueStatus(oneDay, D('2026-05-10')).late, 1);
+});
+
+test('a job she put off, or one over before she added the plant, is not late the day she sees it', () => {
+  const task = { start: D('2026-05-03'), end: D('2026-05-06'), snoozedUntil: '2026-05-12' };
+  assert.equal(dueStatus(task, D('2026-05-12')).late, 0);
+  assert.equal(dueStatus(task, D('2026-05-13')).late, 1);
+  assert.equal(dueStatus({ ...task, snoozedUntil: null }, D('2026-05-09'), '2026-05-09').late, 0);
+});
+
+test('up next: a missed job stays, late and first, for two weeks', () => {
+  const state = stateWith(entry('tomato', { status: 'growing', plantedOn: '2026-04-27' }), entry('hosta', { status: 'growing', plantedOn: '2026-04-01' }));
+  const stake = (date) => next(date, state).ready.find((r) => /Stake/.test(r.task.title)); // May 2 to 16
+  assert.equal(stake('2026-05-16').late, 0);
+  const sunday = next('2026-05-17', state).ready; // a new week: weekPlan no longer has it
+  assert.match(sunday[0].task.title, /Stake/);
+  assert.equal(sunday[0].late, 1);
+  assert.equal(stake('2026-05-30').late, 14);
+  assert.equal(stake('2026-05-31'), undefined);
+  assert.ok(!sunday.some((r) => r.late && /Water/.test(r.task.title)), 'weekly jobs are not chased');
+  state.myPlants[0].addedOn = '2026-05-17';
+  assert.ok(!next('2026-05-17', state).ready.some((r) => /Stake/.test(r.task.title)), 'nothing is late from before she added the plant');
+});
+
+test('up next: jobs that start later this week are coming, not ready, but count in the week', () => {
+  const job = { id: 'x', title: 'X', detail: '', type: 'plan', priority: 2, when: { rel: 'lastFrost', weeks: [0, 1] } }; // from Saturday, April 18
+  const early = next('2026-04-14', stateWith(), [job]);
+  assert.deepEqual([early.ready.length, early.coming.length, early.total], [0, 1, 1]);
+  assert.equal(next('2026-04-18', stateWith(), [job]).ready.length, 1);
+});
+
+test('up next: ticking a job off early moves the plant on, counts as done this week, and brings up what follows', () => {
+  const state = stateWith(entry('tomato', { addedOn: '2026-03-10' }));
+  const before = next('2026-04-06', state);
+  const plant = before.coming.find((c) => c.task.type === 'plant');
+  assert.equal(tick(state, plant.task, '2026-04-06'), 'growing');
+  assert.equal(state.myPlants[0].plantedOn, '2026-04-06');
+  const after = next('2026-04-06', state);
+  assert.ok(!titlesOf(after.coming).includes(plant.task.title));
+  assert.deepEqual(titlesOf(after.done), [plant.task.title]);
+  assert.equal(after.total, before.total + 1);
+  assert.ok(after.coming.some((c) => c.task.plantUid === plant.task.plantUid), 'its next job is listed');
+  assert.ok(!next('2026-04-12', state).done.length, 'and it is only listed as done this week');
+
+  // Undo puts the plant back, so the job comes back too.
+  delete state.tasks.done[plant.task.key];
+  assert.equal(undoStage(state.myPlants[0], plant.task, '2026-04-06'), 'planned');
+  assert.ok(titlesOf(next('2026-04-06', state).coming).includes(plant.task.title));
+});
+
+test('up next: a job far off can be ticked early too', () => {
+  const state = stateWith(entry('tomato'));
+  const [first] = next('2026-01-04', state).coming;
+  assert.equal(first.task.title, 'Start tomato seeds indoors');
+  assert.equal(tick(state, first.task, '2026-01-04'), 'started');
+  const after = next('2026-01-04', state);
+  assert.deepEqual(titlesOf(after.done), ['Start tomato seeds indoors']);
+  assert.ok(after.coming.length && !titlesOf(after.coming).includes('Start tomato seeds indoors'));
+});
+
+test('a repeating job ticked early shows its next turn in coming up', () => {
+  const state = stateWith(entry('tomato', { status: 'growing', plantedOn: '2026-05-01' }));
+  const feed = () => next('2026-05-27', state).coming.filter((c) => /Feed/.test(c.task.title));
+  const [first] = feed();
+  state.tasks.done[first.task.key] = '2026-05-27';
+  const [second, ...more] = feed();
+  assert.ok(second.at > first.at);
+  assert.equal(more.length, 0);
+});
+
+test('undoing a job leaves a stage she set herself alone', () => {
+  const mine = entry('tomato', { status: 'growing', plantedOn: '2026-05-01', startedOn: '2026-03-01' });
+  assert.equal(undoStage(mine, { type: 'plant' }, '2026-05-04'), null);
+  assert.equal(mine.status, 'growing');
+  assert.equal(undoStage(mine, { type: 'plant' }, '2026-05-01'), 'started');
+  assert.equal(mine.plantedOn, null);
+  assert.equal(undoStage(mine, { type: 'water' }, '2026-03-01'), null);
+  assert.equal(undoStage(mine, { type: 'sow-indoors' }, '2026-03-01'), 'planned');
+});
+
+test('up next: a job she put off waits in coming up until it is back', () => {
+  const state = stateWith(entry('tomato', { status: 'growing', plantedOn: '2026-04-27' }));
+  const { task } = next('2026-05-05', state).ready.find((r) => /Stake/.test(r.task.title));
+  state.tasks.snoozed[task.key] = '2026-05-12';
+  const after = next('2026-05-05', state);
+  assert.ok(!titlesOf(after.ready).includes(task.title));
+  const waiting = after.coming.filter((c) => c.task.key === task.key);
+  assert.deepEqual(waiting.map((c) => [c.snoozed, isoDate(c.at)]), [[true, '2026-05-12']]);
+  assert.ok(titlesOf(next('2026-05-12', state).ready).includes(task.title));
+});
+
+test('by bed: every job has a place, and beds are in order of need', () => {
+  const at = (bedId, id, extra) => entry(id, { bedId, ...extra });
+  const state = stateWith(
+    at('far', 'garlic'), at('ready', 'hosta', { status: 'growing', plantedOn: '2026-04-01', addedOn: '2026-05-19' }),
+    at('late', 'tomato', { status: 'growing', plantedOn: '2026-04-27' }),
+    at(null, 'lettuce'), at('gone', 'tulip'),
+  );
+  state.beds = ['far', 'ready', 'late', 'empty'].map((id) => ({ id, name: id }));
+  const plan = next('2026-05-19', state, SEASONAL_FIXTURE);
+  plan.ready.push({ task: { key: `${state.myPlants[1].uid}:extra:2026-05-17`, plantUid: state.myPlants[1].uid, bedId: 'ready', title: 'Extra' }, late: 0, doBy: null });
+  const cards = bedsUpNext(plan, state);
+  assert.deepEqual(cards.map((c) => (c.bed ? c.bed.id : c.kind)), ['late', 'ready', 'far', 'none', 'yard']);
+  assert.equal(cards[3].plants.length, 2, 'a plant whose bed is gone has no bed');
+  assert.equal(cards.reduce((sum, c) => sum + c.ready.length, 0), plan.ready.length);
+  const placed = new Set(cards.flatMap((c) => c.coming.map((x) => x.task.title)));
+  for (const title of titlesOf(plan.coming)) assert.ok(placed.has(title), title);
+  for (const card of cards) {
+    const seen = [...card.ready, ...card.coming].map((x) => x.task.key.slice(0, -11));
+    assert.equal(new Set(seen).size, seen.length, 'each job once per card');
+  }
 });
